@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#082535" />
+    <title>Aqua Island 3D · Simulador de ecosistemas</title>
+    <link rel="icon" href="./island.svg" />
+  </head>
+  <body>
+    <canvas
+      id="sea"
+      aria-label="Ecosistema insular tridimensional"
+      tabindex="0"
+    ></canvas>
+    <div id="loading">
+      <img src="./island.svg" alt="" /><strong>Aqua Island 3D</strong
+      ><progress max="100" value="0"></progress><span>Iniciando WebGL2</span>
+    </div>
+    <main id="hud" hidden></main>
+    <button id="restore" hidden>Mostrar interfaz · H</button>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

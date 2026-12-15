@@ -1,0 +1,13 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "frames": 120,
+  "ms": 31.802500000000002,
+  "fps": 31.444068862510807,
+  "p95": 33.600000000000364,
+  "version": "159.0.4402.55",
+  "profile": "Medio",
+  "camera": "Orbital",
+  "panel": "31.7 FPS   31.56 ms/cuadro\n121 llamadas · 457896 triángulos\n116 peces · 0 partículas\n64 geometrías · 5 texturas\nXYZ  6.8  16.0  52.3\n0.00 m · 10:36 · 7.7 km/h"
+}

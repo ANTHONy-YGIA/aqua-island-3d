@@ -1,0 +1,257 @@
+import * as T from 'three'
+import { Parts, shape, V } from '../../geometries/kit.js'
+import { random } from '../../utils/math.js'
+import { SpatialGrid, steer, constrain } from './Boids.js'
+import { ground } from '../../world/island/height.js'
+const species = [
+  [
+    'Pez payaso',
+    'Franjas blancas y cuerpo naranja. Busca refugio entre las anémonas del arrecife.',
+    '#ff7216',
+    '#fff5cb',
+    0.56,
+    1.28,
+  ],
+  [
+    'Cirujano azul',
+    'Nada en grupo y se alimenta de algas. Su cola amarilla contrasta con el lomo azul.',
+    '#2166ec',
+    '#ffda12',
+    0.76,
+    1.65,
+  ],
+  [
+    'Pez mariposa',
+    'Cuerpo comprimido y bandas verticales que disimulan el contorno del ojo.',
+    '#ffce19',
+    '#25213a',
+    0.64,
+    1.06,
+  ],
+  [
+    'Antia',
+    'Pequeño pez de arrecife que se agrupa para capturar plancton en suspensión.',
+    '#f43879',
+    '#ffab34',
+    0.43,
+    1.84,
+  ],
+  [
+    'Jurel',
+    'Cazador de aguas abiertas, de cuerpo plateado y aleta caudal bifurcada.',
+    '#70d7d4',
+    '#244b69',
+    1.09,
+    2.1,
+  ],
+]
+const homes = [
+  [0, -4.56, 26],
+  [3, -3, 24],
+  [-2, -5.3, 28],
+  [-12, -3, 23],
+  [13, -4, 25],
+  [24, -3, 8],
+  [-21, -3, -16],
+  [6, -5, -28],
+]
+function fishGeometry(k) {
+  const p = new Parts(),
+    [, , base, accent] = species[k],
+    h = k === 4 ? 0.24 : 0.34
+  const body = p.add(
+    new T.SphereGeometry(1, 12, 18).rotateX(Math.PI / 2).scale(0.165, h, 0.76),
+    base,
+  )
+  const v = body.attributes.position,
+    c = body.attributes.color,
+    band = new T.Color(accent)
+  for (let i = 0; i < v.count; i++) {
+    const z = v.getZ(i),
+      y = v.getY(i)
+    v.setX(i, v.getX(i) * (1 + z * 0.54))
+    v.setY(i, y * (1 + z * 0.44))
+    if (
+      k < 3 &&
+      (Math.abs(z + 0.486) < 0.05 ||
+        Math.abs(z - 0.26) < 0.04 ||
+        Math.abs(z) < 0.04)
+    )
+      c.setXYZ(i, band.r, band.g, band.b)
+  }
+  body.computeVertexNormals()
+  // Aleta caudal de dos lóbulos y muesca central, orientada hacia -Z.
+  p.add(
+    shape(
+      [0, 0, -0.58, 0, 0.32, -1.04, 0, 0, -0.88, 0, -0.32, -1.04],
+      [0, 1, 2, 0, 2, 3],
+    ),
+    accent,
+  )
+  p.add(
+    shape(
+      [0, h * 0.72, 0.22, 0, h * 1.45, -0.24, 0, h * 0.45, -0.48],
+      [0, 1, 2],
+    ),
+    base,
+  )
+  for (const s of [-1, 1]) {
+    p.add(
+      new T.SphereGeometry(1, 7, 5).scale(0.055, 0.077, 0.077),
+      '#fff7cb',
+      0.128 * s,
+      0.078,
+      0.473,
+    )
+    p.add(
+      new T.SphereGeometry(1, 7, 5).scale(0.039, 0.057, 0.057),
+      '#112036',
+      0.158 * s,
+      0.078,
+      0.483,
+    )
+    p.add(
+      shape(
+        [s * 0.155, 0.03, 0.19, s * 0.17, -0.13, 0, s * 0.37, -0.14, -0.29],
+        [0, 1, 2],
+      ),
+      accent,
+    )
+  }
+  return p.build()
+}
+export class School {
+  grid = new SpatialGrid()
+  obstacles = new SpatialGrid()
+  fish = []
+  timer = 0
+  foodTime = 0
+  dummy = new T.Object3D()
+  constructor(scene, mat, rocks, s) {
+    this.s = s
+    this.models = species.map((spec, k) => {
+      const m = new T.InstancedMesh(fishGeometry(k), mat.fish, 240)
+      m.frustumCulled = false
+      m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      m.userData = { name: spec[0], info: spec[1], members: [] }
+      scene.add(m)
+      return m
+    })
+    this.obstacles.rebuild(rocks)
+    this.crumbs = new T.InstancedMesh(
+      new T.IcosahedronGeometry(0.046),
+      new T.MeshBasicMaterial({ color: 0xffbb3a }),
+      48,
+    )
+    this.crumbs.frustumCulled = false
+    scene.add(this.crumbs)
+    this.crumbs.visible = false
+    this.populate()
+  }
+  populate() {
+    this.fish = []
+    this.timer = 0
+    for (const m of this.models) {
+      m.count = 0
+      m.userData.members = []
+    }
+    const r = random(982)
+    for (let i = 0; i < this.s.fish; i++) {
+      const school = i % this.s.schools,
+        k = school % species.length,
+        home = V(...homes[school])
+      const p = home.clone().add(V(r(-4, 4), r(-1.3, 1.3), r(-1.8, 1.8))),
+        v = V(r(0.6, 1.3) * (school % 2 ? -1 : 1), 0, r(-0.5, 0.5))
+      constrain(p, v)
+      const m = this.models[k],
+        f = {
+          id: i,
+          school,
+          p,
+          v,
+          home,
+          force: V(),
+          rules: [V(), V(), V()],
+          scale: r(0.77, 1.22) * species[k][4],
+          speed: r(0.79, 1.24) * species[k][5],
+          m,
+          index: m.count++,
+          history: [],
+        }
+      this.fish.push(f)
+      m.userData.members.push(f)
+    }
+    this.draw()
+  }
+  feed(camera) {
+    this.food = camera
+      .getWorldDirection(V())
+      .multiplyScalar(4.6)
+      .add(camera.position)
+    if (ground(this.food.x, this.food.z) > -2 || camera.position.y > 1)
+      this.food.copy(this.fish[0].p)
+    this.food.y = Math.min(-1, this.food.y + 0.7)
+    this.foodTime = 8
+    this.crumbs.visible = true
+  }
+  step(dt, camera, t) {
+    const player = camera.position
+    if (this.foodTime > 0) {
+      this.foodTime -= dt
+      this.food.y = Math.max(
+        ground(this.food.x, this.food.z) + 0.5,
+        this.food.y - dt * 0.22,
+      )
+      this.crumbs.visible = this.foodTime > 0
+    }
+    this.grid.rebuild(this.fish)
+    for (const f of this.fish)
+      steer(
+        f,
+        this.grid,
+        this.obstacles,
+        player,
+        this.foodTime > 0 ? this.food : null,
+        t,
+      )
+    this.timer += dt
+    for (const f of this.fish) {
+      f.v
+        .addScaledVector(f.force, dt)
+        .clampLength(f.speed * 0.52, f.speed * 1.34)
+      f.p.addScaledVector(f.v, dt)
+      constrain(f.p, f.v)
+      if (this.s.trails && this.timer > 0.16) {
+        f.history.push(f.p.clone())
+        if (f.history.length > 22) f.history.shift()
+      }
+    }
+    if (this.timer > 0.16) this.timer = 0
+  }
+  draw() {
+    const d = this.dummy
+    for (const { p, v, scale, m, index } of this.fish) {
+      d.position.copy(p)
+      d.scale.setScalar(scale)
+      d.lookAt(p.x + v.x, p.y + v.y, p.z + v.z)
+      d.updateMatrix()
+      m.setMatrixAt(index, d.matrix)
+    }
+    for (const m of this.models) {
+      m.instanceMatrix.needsUpdate = true
+      m.boundingSphere = null
+    }
+    if (this.crumbs.visible) {
+      for (let i = 0; i < 48; i++) {
+        d.position.copy(this.food)
+        d.position.x += 0.56 * Math.sin(7 * i)
+        d.position.y += 0.42 * Math.sin(i * 2 + this.foodTime)
+        d.position.z += 0.49 * Math.cos(i)
+        d.scale.setScalar(Math.min(1, this.foodTime * 0.5))
+        d.updateMatrix()
+        this.crumbs.setMatrixAt(i, d.matrix)
+      }
+      this.crumbs.instanceMatrix.needsUpdate = true
+    }
+  }
+}

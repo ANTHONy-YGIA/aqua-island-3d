@@ -1,0 +1,9 @@
+node_modules/
+dist/
+referencias/
+*.zip
+*.rar
+test-results/
+playwright-report/
+.vite/
+.scratch/

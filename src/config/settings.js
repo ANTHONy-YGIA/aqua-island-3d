@@ -1,0 +1,52 @@
+export const profiles = {
+  Bajo: [0.8, 512, 0, 0.3, 130],
+  Medio: [1, 1024, 0.35, 0.55, 200],
+  Alto: [1.4, 2048, 0.5, 0.8, 288],
+  Ultra: [2, 4096, 0.75, 1, 400],
+}
+export const climates = {
+  Soleado: [0.14, 0.003, 0.54, 0],
+  'Parcialmente nublado': [0.48, 0.006, 0.72, 0],
+  Nublado: [0.8, 0.012, 0.87, 0],
+  Lluvia: [0.88, 0.012, 1.1, 0.62],
+  Tormenta: [1, 0.016, 1.85, 1],
+  Niebla: [0.68, 0.032, 0.31, 0],
+}
+export const modes = ['Orbital', 'A pie', 'Buceo', 'Libre', 'Velero', 'Cine']
+export function defaults(quality = 'Alto') {
+  return {
+    quality: profiles[quality] ? quality : 'Alto',
+    adaptive: false,
+    shadows: true,
+    reflection: true,
+    particles: true,
+    caustics: true,
+    hour: 10.5,
+    rate: 1,
+    cycle: true,
+    weather: 'Soleado',
+    paused: false,
+    wind: 1,
+    height: 1,
+    frequency: 1,
+    waveSpeed: 1,
+    direction: 0,
+    opacity: 0.84,
+    color: '#079eaf',
+    fish: 116,
+    schools: 5,
+    speed: 5,
+    volume: 0.45,
+    muted: true,
+    wire: false,
+    axes: false,
+    grid: false,
+    normals: false,
+    bounds: false,
+    trails: false,
+    vectors: false,
+    boids: false,
+    lights: false,
+    material: false,
+  }
+}
