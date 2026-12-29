@@ -1,5 +1,7 @@
 # Validación de V2
 
+Los comandos se ejecutan desde aqua3d/.
+
 | Comando | Resultado de cierre |
 |---|---|
 | npm run test | 33 casos pasaron en tres archivos de Vitest |

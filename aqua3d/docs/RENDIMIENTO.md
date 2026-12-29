@@ -26,4 +26,4 @@ El ajuste adaptativo opcional considera un cambio de un nivel cada 5,2 s con un 
 
 El terreno se descarta por teselas. InstancedMesh agrupa peces, vegetación, arrecifes y estela. Parts fusiona piezas rígidas. Los animales grandes se actualizan cada 1, 3 u 8 cuadros según distancia y los pulpos limitan su animación a proximidad. La capa del arrecife se omite a gran altura en condiciones opacas. El reflejo planar se desactiva bajo la superficie y se omite la composición de inmersión en interiores secos. La escena libera destinos y mapas al desmontarse.
 
-Para repetir, ejecutar `npm run test:e2e -- --grep Muestra`. Guardar los JSON previos si se desea conservar una comparación local.
+Para repetir, ejecutar desde aqua3d/ `npm run test:e2e -- --grep Muestra`. Guardar los JSON previos si se desea conservar una comparación local.

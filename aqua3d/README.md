@@ -17,9 +17,10 @@ Pulsa **M** para desplegar la carta. Las marcas numeradas son accesos de cámara
 
 ## Ejecución
 
-En Windows se usaron Node.js 26.13.0, npm 11.20.0 y Brave con aceleración gráfica. Desde esta carpeta, para desarrollo ejecuta
+En Windows se usaron Node.js 26.13.0, npm 11.20.0 y Brave con aceleración gráfica. Todos los comandos de npm se ejecutan desde la carpeta `aqua3d/`. Desde la raíz del repositorio, para desarrollo ejecuta
 
 ```sh
+cd aqua3d
 npm install
 npm run dev
 ```
@@ -52,4 +53,4 @@ Playwright lanza su propio servidor en 127.0.0.1, puerto 4188. Prioriza Brave en
 
 ## Restauración de V1
 
-La etiqueta local `aqua-v1` identifica el commit `cf5dd40`. Para consultar aquella versión sin modificar los archivos actuales, usa `git show aqua-v1:README.md` o `git diff aqua-v1 -- src`. Para recuperar el árbol completo en otra carpeta vacía usa `git clone --branch aqua-v1 --single-branch . ../Aqua-V1-recuperada` y reinstala las dependencias allí. Los dos comprimidos originales se conservan por separado en la raíz.
+La etiqueta local `aqua-v1` identifica el commit `cf5dd40`. Para consultar aquella versión sin modificar los archivos actuales, usa `git show aqua-v1:README.md` o `git diff aqua-v1:src HEAD:aqua3d/src`. Para recuperar el árbol completo en otra carpeta vacía usa, desde `aqua3d/`, `git clone --branch aqua-v1 --single-branch .. ../../Aqua-V1-recuperada` y reinstala las dependencias allí. Los dos comprimidos originales se conservan por separado en `material/`, en la raíz del repositorio y fuera de Git.

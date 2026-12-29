@@ -23,7 +23,7 @@ Criterios de salida: inmersión sin recarga, oleaje coherente con cascos, fauna 
 
 ## Estado al 14 de diciembre de 2026
 
-- El código, el bloqueo npm, las referencias y el build están en la raíz solicitada. Se volvió a comprobar el SHA-256 de ambos comprimidos.
+- El código, el bloqueo npm y el build están en aqua3d/. Las referencias están en material/. Se volvió a comprobar el SHA-256 de ambos comprimidos.
 - La escena procedural tiene una malla terrestre y submarina continua, tres bandas de oleaje, un puerto navegable, cinco variantes de peces, clima, día y noche, controles manuales y recorrido automático. El modo X permite mostrar una sección y T expone los fundamentos gráficos.
 - Se corrigió la diferencia de fase de los originales, el argumento de geometría del casco, la altura de algas, la densidad del arrecife y el contraste del cielo. El detalle por altura y la reutilización parcial de reflejos redujeron el trabajo de dibujo.
 - La comprobación más reciente dio 19 pruebas unitarias y cuatro de navegador aprobadas. Hay 15 capturas y una muestra de 120 intervalos en [capturas](capturas/). La vista previa en 127.0.0.1:4173 respondió HTTP 200.
@@ -34,4 +34,4 @@ Criterios de salida: inmersión sin recarga, oleaje coherente con cascos, fauna 
 1. Medir el perfil Medio y Alto en la RTX 3050. La prueba disponible identificó Intel UHD y dio 31,44 FPS en Medio a 1080p. No se ha confirmado la meta de 60 FPS.
 2. Probar en un teléfono físico, comprobar bloqueo del puntero en una sesión interactiva y escuchar la mezcla en altavoces. Playwright se ejecutó en Edge sin ventana.
 3. Si se requiere más fidelidad, evaluar refracción de escena completa, iluminación volumétrica y flotación por varias muestras. La implementación actual usa batimetría desplazada, bandas de luz y tangente central. La colisión a pie es aproximada y la cámara libre permite cruzar construcciones.
-4. Para retomar el desarrollo ejecuta npm run dev y después npm run test y npm run test:e2e. El último comando vuelve a crear el build y sustituye las capturas y el registro de medición.
+4. Para retomar el desarrollo ejecuta, desde aqua3d/, npm run dev y después npm run test y npm run test:e2e. El último comando vuelve a crear el build y sustituye las capturas y el registro de medición.

@@ -1,6 +1,6 @@
 # Arquitectura de Ocean Exploration
 
-Las rutas se entienden desde src/. Toda la aplicación comparte un único WebGLRenderer, una Scene y una cámara principal. La cámara especular de Ocean se limita a una pasada auxiliar. El HUD se dibuja en DOM y la carta usa un lienzo 2D independiente del render 3D.
+Las rutas se entienden desde aqua3d/src/. Toda la aplicación comparte un único WebGLRenderer, una Scene y una cámara principal. La cámara especular de Ocean se limita a una pasada auxiliar. El HUD se dibuja en DOM y la carta usa un lienzo 2D independiente del render 3D.
 
 ## 1. Vista general
 

@@ -1,11 +1,11 @@
 # Análisis de las referencias
 
-Se inspeccionaron las listas de entradas y se extrajeron con bsdtar 3.8.9 de Windows, excluyendo .git y marcadores vacíos, quitando en el ZIP un nivel envolvente. Los originales se conservan en la raíz.
+Se inspeccionaron las listas de entradas y se extrajeron con bsdtar 3.8.9 de Windows, excluyendo .git y marcadores vacíos, quitando en el ZIP un nivel envolvente. Los originales se conservan en material/, en la raíz del repositorio.
 
 | Entrada | SHA-256 | Raíz efectiva |
 |---|---|---|
-| ACUARIO-3D.zip | 65DB8857F4B6D224B914B156B32D55D77FF6FE874C69B01873F026CFF6E678B4 | referencias/ACUARIO-3D |
-| Isla del Molino.rar | 2BA1F4329730F718D10C62757FB545EBE34D9223ECDA241658F9681B84422862 | referencias/Isla del Molino |
+| ACUARIO-3D.zip | 65DB8857F4B6D224B914B156B32D55D77FF6FE874C69B01873F026CFF6E678B4 | material/referencias/ACUARIO-3D |
+| Isla del Molino.rar | 2BA1F4329730F718D10C62757FB545EBE34D9223ECDA241658F9681B84422862 | material/referencias/Isla del Molino |
 
 ## Acuario
 

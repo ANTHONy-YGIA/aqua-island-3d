@@ -1,6 +1,6 @@
 # Ocean Exploration · Plan y auditoría
 
-Punto de restauración local aqua-v1, commit cf5dd40. La raíz no tenía repositorio. La etiqueta conserva fuente, notas, configuración, pruebas, archivos públicos y capturas originales. Los comprimidos y referencias permanecen fuera del control de versiones.
+Punto de restauración local aqua-v1, commit cf5dd40. La raíz no tenía repositorio. La etiqueta conserva fuente, notas, configuración, pruebas, archivos públicos y capturas originales. Los comprimidos y referencias permanecen en material/, fuera del control de versiones.
 
 ## Diagnóstico
 

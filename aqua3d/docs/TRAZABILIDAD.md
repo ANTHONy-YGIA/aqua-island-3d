@@ -1,6 +1,6 @@
 # Trazabilidad de la integración
 
-Las rutas de origen parten de referencias/ACUARIO-3D o referencias/Isla del Molino. Las de destino parten de src/. Migración significa adaptación del algoritmo o del diseño visual al modelo de Three.js. Ningún módulo del simulador importa los antiguos motores.
+Las rutas de origen parten de material/referencias/ACUARIO-3D o material/referencias/Isla del Molino. Las de destino parten de aqua3d/src/. Migración significa adaptación del algoritmo o del diseño visual al modelo de Three.js. Ningún módulo del simulador importa los antiguos motores.
 
 | Referencia verificada | Destino | Tratamiento |
 |---|---|---|
@@ -34,4 +34,4 @@ Se verificaron los SHA-256 finales contra los originales.
 
 ## Recursos de V1
 
-La escena, el sonido, los iconos SVG y la textura de profundidad se generan localmente. No se empaquetan los PNG de la referencia, fuentes remotas, modelos descargados ni muestras externas. Se usa Three.js y sus módulos oficiales de fusión de geometrías, ayuda de normales y pase de pantalla completa, bajo licencia MIT disponible en node_modules/three/LICENSE tras instalar. Vite, Vitest, Playwright y Prettier se usan durante desarrollo. Las versiones se fijan en package-lock.json.
+La escena, el sonido, los iconos SVG y la textura de profundidad se generan localmente. No se empaquetan los PNG de la referencia, fuentes remotas, modelos descargados ni muestras externas. Se usa Three.js y sus módulos oficiales de fusión de geometrías, ayuda de normales y pase de pantalla completa, bajo licencia MIT disponible en aqua3d/node_modules/three/LICENSE tras instalar. Vite, Vitest, Playwright y Prettier se usan durante desarrollo. Las versiones se fijan en package-lock.json.
