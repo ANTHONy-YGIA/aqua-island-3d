@@ -10,16 +10,19 @@ export const sections = {
     ['frequency', 'Frecuencia', 0.4, 2, 0.05],
     ['waveSpeed', 'Velocidad de olas', 0, 2, 0.05],
     ['direction', 'Dirección (°)', 0, 360, 1],
+    ['clarity', 'Claridad del agua', 0.4, 2, 0.05],
+    ['torch', 'Linterna · L'],
     ['opacity', 'Opacidad', 0.1, 1, 0.01],
     ['color', 'Color del mar', 'color'],
   ],
   Vida: [
     ['fish', 'Peces', 8, 240, 1],
-    ['schools', 'Cardúmenes', 1, 8, 1],
+    ['schools', 'Cardúmenes', 1, 12, 1],
     ['speed', 'Movimiento (m/s)', 1, 18, 0.5],
   ],
   Gráficos: [
     ['quality', 'Calidad', Object.keys(profiles)],
+    ['exposure', 'Exposición', 0.35, 2, 0.05],
     ['adaptive', 'Calidad adaptativa'],
     ['shadows', 'Sombras'],
     ['reflection', 'Reflejo planar'],
@@ -39,6 +42,18 @@ export const sections = {
     ['boids', 'Fuerzas Boids'],
     ['material', 'Material de normales'],
     ['lights', 'Luz direccional'],
+    ['colliders', 'Colisiones'],
+    ['curve', 'Curva del túnel'],
+    ['regions', 'Regiones ambientales'],
+    ['forces', 'Evasión de tiburones'],
+    ['lod', 'Distancias LOD'],
+    ['waveView', 'Perfil de ondas'],
+    ['buoys', 'Flotabilidad'],
+    ['simple', 'Material básico'],
+    ['advancedWater', 'Agua avanzada'],
+    ['schooling', 'Reglas Boids'],
+    ['foliage', 'Viento en vegetación'],
+    ['procedural', 'Deformación de fauna'],
   ],
 }
 export const clock = (h) =>
@@ -48,7 +63,7 @@ export const clock = (h) =>
 export const tips = [
   'Arrastra para girar · Rueda para acercar · Clic para inspeccionar',
   'WASD para caminar · Doble clic para fijar el ratón',
-  'WASD para nadar · E subir · Q bajar · F alimentar',
+  'WASD para nadar · E subir · Q bajar · F alimentar · L linterna',
   'WASD para volar · E subir · Q bajar · Mayús acelerar',
   'W/S acelerar y frenar · A/D girar · Espacio detener · V cámara',
   'Recorrido automático · H ocultar interfaz',
@@ -57,6 +72,12 @@ export function controls(name) {
   if (name === 'Controles')
     return `<div class="manual">${[
       ['1 – 6', 'Cambiar de cámara'],
+      ['M / Z', 'Mapa / vista aérea'],
+      ['G / I', 'Túnel / segunda isla'],
+      ['B / K', 'Muelle / fragata'],
+      ['J / N', 'Timón o cubierta / atracar'],
+      ['C / O', 'Gruta / pecio'],
+      ['L', 'Linterna'],
       ['Arrastrar', 'Girar o mirar'],
       ['Botón derecho', 'Desplazar órbita'],
       ['Rueda / pellizco', 'Zoom orbital'],
@@ -103,6 +124,6 @@ export function controls(name) {
       '<button data-action="feed" class="primary">Alimentar peces</button><button data-action="school">Observar cardumen</button><button data-action="cut">Corte del océano · X</button><p>Selecciona un pez con un clic para conocer su especie y seguirlo.</p>'
   if (name === 'Técnico')
     html +=
-      '<p>Selecciona una estructura o un pez. Sin selección se muestra la torre. En buceo, las líneas rojas indican separación, las amarillas alineación y las azules cohesión.</p>'
+      '<p>Selecciona una estructura o un pez. Sin selección se muestra la torre. En buceo, las líneas rojas indican separación, las amarillas alineación y las azules cohesión. El magenta muestra la evasión de tiburones.</p>'
   return html
 }

@@ -1,3 +1,4 @@
+import { Chart } from './Chart.js'
 import { icon } from './icons.js'
 import { modes } from '../config/settings.js'
 import { clock, sections, controls, tips } from './panels.js'
@@ -15,7 +16,7 @@ export class Hud {
     this.bus = bus
     const h = el('hud')
     h.innerHTML = `<header>
-   <div class="brand"><img src="./island.svg" alt=""><div>Aqua Island <b>3D</b><small>Simulador de ecosistemas</small></div></div>
+   <div class="brand"><img src="./island.svg" alt=""><div>Aqua Island <b>3D</b><small>Ocean Exploration · V2</small></div></div>
    <div class="bar glass">
     ${btn('pause', 'pause', 'Pausar o reanudar (P)')}
     <button data-action="time" title="Hora solar" id="time"></button>
@@ -27,9 +28,10 @@ export class Hud {
   <div id="actions" class="glass">${btn('settings', 'tune', 'Configuración del entorno')}${btn('Vida', 'fish', 'Vida marina')}${btn('Técnico', 'stats', 'Modo académico (T)')}${btn('Controles', 'help', 'Controles')}</div>
   <aside class="glass" id="panel" hidden></aside>
   <section class="glass" id="info" hidden></section>
-  <div class="readout"><div id="compass"><b>N</b><span></span></div><div><strong id="location">Isla del Molino</strong><div>${icon('wind', 16)}<span id="air"></span> ${icon('depth', 16)}<span id="depth"></span></div></div></div>
+  <div class="readout"><div id="compass"><b>N</b><span></span></div><div><small id="region"></small><strong id="location">Isla del Molino</strong><div>${icon('wind', 16)}<span id="air"></span> ${icon('depth', 16)}<span id="depth"></span></div></div></div>
   <footer><nav class="glass">${modes.map((m, i) => `<button data-mode="${i}" title="${m} (${i + 1})">${icon(m, 23)}${m}</button>`).join('')}</nav><div id="hint"></div></footer>
   <div id="touch" hidden>${['A', 'W', 'S', 'D', 'Q', 'E'].map((k) => `<button data-hold="Key${k}">${k}</button>`).join('')}</div>`
+    this.chart = new Chart(h)
     h.addEventListener(
       'click',
       (e) => {
@@ -115,6 +117,7 @@ export class Hud {
   open(name) {
     const panel = el('panel')
     this.panel = name
+    if (name) this.s.chart = false
     panel.hidden = !name
     if (!name) {
       panel.innerHTML = ''
@@ -139,6 +142,7 @@ export class Hud {
     this.sync()
   }
   mode(m) {
+    this.s.chart = false
     const i = modes.indexOf(m)
     for (const b of document.querySelectorAll('[data-mode]'))
       b.classList.toggle('active', Number(b.dataset.mode) === i)
@@ -156,7 +160,7 @@ export class Hud {
     const box = el('info')
     box.hidden = !o
     if (o)
-      box.innerHTML = `${btn('dismiss', 'close', 'Cerrar ficha')}<h2>${o.name}</h2><p>${o.info}</p>${o.fish ? '<button class="primary" data-action="follow">Seguir pez</button><button data-action="school">Ver cardumen</button>' : ''}`
+      box.innerHTML = `${btn('dismiss', 'close', 'Cerrar ficha')}<h2>${o.name}</h2><p>${o.info}</p>${o.animal ? '<button class="primary" data-action="follow">Seguir animal</button>' : ''}${o.fish ? '<button class="primary" data-action="follow">Seguir pez</button><button data-action="school">Ver cardumen</button>' : ''}`
   }
   update(w, ex, stats) {
     const e = w.env,
@@ -165,15 +169,69 @@ export class Hud {
       p = c.position
     update(
       'location',
-      w.wet > 0.5
-        ? zone(p.x, p.z)
-        : ex.mode === 'Velero'
-          ? 'Velero · ' + Math.abs(w.fleet.speed * 1.944).toFixed(1) + ' kn'
-          : 'Isla del Molino',
+      w.region.tunnel
+        ? 'Túnel · ' + Math.round(p.x - 14) + ' / 72 m'
+        : ex.aboard
+          ? 'Aurora · Cubierta'
+          : w.wet > 0.5
+            ? w.region.name === 'Océano abierto'
+              ? zone(p.x, p.z)
+              : w.region.name
+            : ex.mode === 'Velero'
+              ? 'Velero · ' + Math.abs(w.fleet.speed * 1.944).toFixed(1) + ' kn'
+              : p.x > 80
+                ? 'Isla del Arrecife'
+                : ex.radius > 100 && ex.mode === 'Orbital'
+                  ? 'Archipiélago'
+                  : 'Isla del Molino',
     )
     update('depth', w.depth.toFixed(1) + ' m')
     update('air', (e.wind * 16).toFixed(1) + ' km/h')
     const d = c.getWorldDirection((this.direction ??= p.clone()))
+    const reg = el('region')
+    update('region', w.region.name + (s.torch ? ' · Linterna' : ''))
+    Object.assign(reg.dataset, {
+      x: p.x.toFixed(2),
+      z: p.z.toFixed(2),
+      wet: w.wet.toFixed(2),
+      port: w.fleet.ship.port,
+      time: e.time.toFixed(2),
+      mode: ex.mode,
+      ready: ex.blend === 1,
+    })
+    if (ex.mode === 'A pie') {
+      const near = Math.min(
+        Math.hypot(p.x - 14, p.z - 2),
+        Math.hypot(p.x - 86, p.z - 2),
+      )
+      update(
+        'hint',
+        ex.aboard
+          ? Math.hypot(ex.collision.deck.x, ex.collision.deck.z + 1.68) < 2.65
+            ? 'J tomar el timón · WASD caminar'
+            : 'WASD caminar · Acércate al timón'
+          : w.region.tunnel
+            ? 'Galería seca · WASD avanzar · Arrastra para observar'
+            : near < 6
+              ? 'Entrada al túnel · W avanzar · S retroceder'
+              : tips[1],
+      )
+    }
+    if (ex.mode === 'Velero')
+      update(
+        'hint',
+        w.fleet.large
+          ? 'W/S acelerar · A/D girar · V cámara · J cubierta · ' +
+              (w.fleet.ship.port < 0 ? 'N atracar' : 'En puerto')
+          : tips[4],
+      )
+    if (!el('hud').hidden)
+      this.chart.draw(
+        s,
+        ex.mode === 'Velero' ? w.fleet.boat.position : p,
+        d,
+        w.fleet,
+      )
     el('compass').style.transform = 'rotate(' + Math.atan2(-d.x, -d.z) + 'rad)'
     if (this.last !== clock(s.hour)) {
       this.last = clock(s.hour)

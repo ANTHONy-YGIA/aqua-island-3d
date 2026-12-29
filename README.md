@@ -1,70 +1,55 @@
-# AQUA ISLAND 3D
+# Aqua Island 3D V2 · Ocean Exploration
 
-Simulador interactivo de una isla y su entorno submarino para Computación Gráfica. Una sola escena WebGL2 reúne un molino, un puerto navegable, vegetación, cardúmenes, arrecife y ciclo ambiental. Las texturas, los modelos y los sonidos se generan en el equipo. No hay servicios remotos en ejecución.
+Dos islas, una galería submarina de cristal y una fragata de tres mástiles en una sola escena de Three.js y WebGL2. El mismo oleaje mueve los barcos, determina cuándo se sumerge la cámara y alimenta el shader del mar.
 
-![Panorámica del simulador](docs/capturas/panorama.png)
+![Isla del Molino y fragata Aurora](docs/capturas/v2/panorama.png)
 
-## Ejecutar en local
+## Primera exploración
 
-Se probaron Node.js 26.13.0 y npm 11.20.0 en Windows con Microsoft Edge. Para una instalación nueva utiliza Node 22.12+ de la rama 22, Node 24 o Node 26 y un navegador con WebGL2 y aceleración gráfica.
+Pulsa **M** para desplegar la carta. Las marcas numeradas son accesos de cámara explícitos. También puedes moverte directamente por el mundo.
 
-Desde la raíz del proyecto ejecuta
+- **G**, luego **W** durante unos 16 segundos, lleva desde la Isla del Molino a la estación. Detente a 36 m y arrastra hacia arriba y a un lado para observar los tiburones. **S** permite volver con la orientación inicial.
+- **B** deja al visitante en el muelle. Camina recto por la pasarela hasta el centro de la cubierta y pulsa **J** cuando aparezca la indicación del timón. **K** selecciona directamente la fragata. El mapa también permite elegir el velero Brisa.
+- **3** abre el arrecife. Con **C** y **O** visitas las entradas de la cueva y el pecio. **L** enciende la linterna. **X** muestra el corte del océano.
+- **6** inicia el recorrido. **H** oculta los controles. **T** abre las métricas y demostraciones de gráficos.
 
-```bash
+![Observatorio del canal](docs/capturas/v2/tiburones.png)
+
+## Ejecución
+
+En Windows se usaron Node.js 26.13.0, npm 11.20.0 y Brave con aceleración gráfica. Desde esta carpeta, para desarrollo ejecuta
+
+```sh
 npm install
 npm run dev
 ```
 
-Abre la dirección local que imprima Vite, habitualmente [localhost en el puerto 5173](http://localhost:5173/). Con las dependencias ya presentes basta con el segundo comando. Para reproducir las versiones bloqueadas en una instalación limpia se puede usar `npm ci`.
+Con las dependencias ya instaladas basta con iniciar Vite. Abre la dirección que indique la terminal, normalmente [localhost en 5173](http://localhost:5173). Para servir la compilación estática desde [dist](dist/) usa
 
-### Producción
-
-```bash
+```sh
 npm run build
 npm run preview
 ```
 
-Vite sirve la carpeta [dist](dist/) en [localhost en el puerto 4173](http://localhost:4173/) si está libre. El contenido de dist es estático y requiere un servidor HTTP para cargar los módulos. El build no incluye referencias, pruebas ni comprimidos. Para detener el servidor pulsa Ctrl+C en su terminal.
+La dirección habitual es [127.0.0.1 en 4173](http://127.0.0.1:4173/). Se requiere HTTP para los módulos y mapas. Los recursos de ejecución se sirven localmente. Para verificar el proyecto ejecuta
 
-### Pruebas
-
-```bash
+```sh
 npm run test
 npm run test:e2e
 ```
 
-Playwright usa Edge si lo encuentra en su ruta estándar de Windows. En equipos sin ese ejecutable instala su navegador con `npx playwright install chromium`. La suite funcional compila y levanta su propia vista previa en 127.0.0.1:4188. Debe estar libre ese puerto. Sobrescribe las capturas de validación y la muestra local de rendimiento.
+Playwright lanza su propio servidor en 127.0.0.1, puerto 4188. Prioriza Brave en su ruta de Windows, luego Edge y por último Chromium de Playwright. En ese último caso se instala el navegador con `npx playwright install chromium`. Las pruebas actualizan la evidencia de V2. Las mediciones dependen del adaptador real, de la escena y de la frecuencia de presentación.
 
-## Explorar
+## Guías
 
-- **1 a 6** alternan Orbital, A pie, Buceo, Libre, Velero y Cine.
-- **X** permite ver tierra y mar en una sección. **3** lleva al arrecife. Alimenta con **F** o pulsa un pez para seguirlo.
-- **WASD** desplaza la cámara manual o gobierna el velero. **E/Q** suben y bajan en Buceo o Libre. **V** alterna la cámara del barco y **Espacio** lo detiene.
-- **T** abre el modo académico. **P** pausa, **R** restablece y **H** alterna el HUD.
-- El reloj abre el ambiente. El altavoz habilita el audio sintetizado y la cámara descarga una imagen PNG del render. El icono de ayuda muestra todos los controles.
-
-![Vista de corte con el arrecife y el molino](docs/capturas/corte.png)
-
-## Organización
-
-- [src](src/) contiene módulos ES. Application compone World, Graphics, Explorer, Input, Hud, Debug y Ambience. Los efectos submarinos y atmosféricos comparten Environment.
-- [src/shaders](src/shaders/) contiene GLSL. Surface y Particles también incluyen código de GPU. Three.js es la única dependencia de ejecución.
-- [referencias](referencias/) conserva las fuentes extraídas sin repositorios internos. Los dos comprimidos permanecen en la raíz y no se modificaron.
-- [tests](tests/) incluye unidades y navegación automatizada. [docs/capturas](docs/capturas/) contiene 15 PNG reales y la medición de cadencia.
-- [public](public/) incluye un icono propio y la [licencia de Three.js](public/THREE-LICENSE.txt). No se necesitan modelos, fuentes o pistas de terceros.
-
-## Resultados y alcance
-
-19 pruebas unitarias y 4 funcionales aprobadas. Se obtuvieron 31,44 FPS de media en calidad media a 1920 × 1080 con Intel UHD en Edge sin ventana. La meta de 60 FPS en la RTX 3050 requiere medición en esa GPU. Para hardware limitado usa Bajo o el ajuste adaptativo.
-
-El reflejo es planar con resolución reducida. Refracción, cáusticas, haces de luz, flotación y corte son aproximaciones gráficas. La cámara libre puede cruzar estructuras y la marcha usa colisiones básicas. El sonido está silenciado hasta una acción del usuario.
-
-## Documentación
-
-| Tema | Lecturas |
+| Para | Documento |
 |---|---|
-| Origen | [Análisis](docs/ANALISIS_ORIGINAL.md) · [Trazabilidad](docs/TRAZABILIDAD.md) |
-| Diseño | [Arquitectura y diagramas](docs/ARQUITECTURA.md) · [Algoritmos](docs/ALGORITMOS.md) |
-| Curso | [Computación gráfica](docs/COMPUTACION_GRAFICA.md) · [Shaders](docs/SHADERS.md) · [Sustentación](docs/SUSTENTACION.md) |
-| Uso | [Controles](docs/CONTROLES.md) · [Pruebas y capturas](docs/PRUEBAS.md) · [Rendimiento](docs/RENDIMIENTO.md) |
-| Continuidad | [Progreso, decisiones y pendientes](docs/PROGRESO.md) |
+| Recorrer el mundo | [Controles](docs/CONTROLES.md) y [sustentación](docs/SUSTENTACION.md) |
+| Revisar el diseño | [Arquitectura y diagramas](docs/ARQUITECTURA.md), [algoritmos](docs/ALGORITMOS.md), [GLSL](docs/SHADERS.md) y [fundamentos](docs/COMPUTACION_GRAFICA.md) |
+| Reproducir resultados | [Pruebas](docs/PRUEBAS.md), [rendimiento](docs/RENDIMIENTO.md) y [capturas](docs/capturas/v2/) |
+| Rastrear el desarrollo | [Plan](docs/PLAN_V2.md), [progreso](docs/PROGRESO.md), [cambios y límites](docs/CHANGELOG_V2.md) |
+| Consultar procedencia | [Análisis de los originales](docs/ANALISIS_ORIGINAL.md), [trazabilidad](docs/TRAZABILIDAD.md) y [licencias](docs/ASSETS_Y_LICENCIAS.md) |
+
+## Restauración de V1
+
+La etiqueta local `aqua-v1` identifica el commit `cf5dd40`. Para consultar aquella versión sin modificar los archivos actuales, usa `git show aqua-v1:README.md` o `git diff aqua-v1 -- src`. Para recuperar el árbol completo en otra carpeta vacía usa `git clone --branch aqua-v1 --single-branch . ../Aqua-V1-recuperada` y reinstala las dependencias allí. Los dos comprimidos originales se conservan por separado en la raíz.

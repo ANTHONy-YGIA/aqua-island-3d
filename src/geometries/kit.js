@@ -26,11 +26,24 @@ export class Parts {
   pieces = []
   add(geometry, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
-    g.deleteAttribute('uv')
+
     g.rotateX(rx)
     g.rotateY(ry)
     g.rotateZ(rz)
     g.translate(x, y, z)
+    // Proyección local por cara sobre el plano dominante para módulos de madera.
+    const uv = [],
+      pos = g.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const n = g.attributes.normal,
+        j = i - (i % 3)
+      const x = pos.getX(i),
+        y = pos.getY(i),
+        z = pos.getZ(i)
+      if (Math.abs(n.getY(j)) > 0.65) uv.push(x / 3, z / 3)
+      else uv.push((Math.abs(n.getX(j)) > 0.65 ? z : x) / 3, y / 3)
+    }
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     const a = g.attributes.position,
       c = new T.Color(color),
       colors = []

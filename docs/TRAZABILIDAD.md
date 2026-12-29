@@ -15,14 +15,23 @@ Las rutas de origen parten de referencias/ACUARIO-3D o referencias/Isla del Moli
 | Isla · js/scene/objects/Windmill.js | entities/structures/Landmarks.js | Torre troncocónica, capuchón, buje, cuatro lonas y entramado. Se incorporan balcón, ventanas, bandera e iluminación. |
 | Isla · Dock, Path, Rock, Bush y GrassTuft | Landmarks.js, Terrain.js e IslandFlora.js | Pilotes y cabos, camino integrado en el color, vallas, rocas y vegetación con instancias. |
 | Isla · Boat y Buoyancy | entities/boats/Fleet.js | Nuevo casco perfilado con borda, cubierta, dos velas, navegabilidad, estela y orientación por cuaternión. |
-| Isla · js/config/constants.js, WaveSystem y water.vert | systems/Environment.js y shaders/water.vert.glsl | Se mantienen direcciones, longitudes y amplitudes base de las tres ondas. Se unifican fase y pendiente analítica y se evita desplazar XZ. |
+| Isla · js/config/constants.js, WaveSystem y water.vert | systems/Environment.js y shaders/water.vert.glsl | Se mantienen direcciones, longitudes y amplitudes base de las tres ondas. Se unifican fase y pendiente analítica y en V2 se añade desplazamiento horizontal con inversión para las consultas CPU. |
 | Isla · water.frag | shaders/water.frag.glsl y world/ocean/Ocean.js | Se amplían Fresnel y brillo con reflejo planar, transparencia, batimetría y espuma. |
 | Isla · WindSystem y DayNightCycle | systems/Environment.js y world/atmosphere/Sky.js | Ráfagas y trayectoria celeste adaptadas a hora controlable, clima, luz submarina y cielo procedural. |
 
-## Desarrollo nuevo
+## Desarrollo de la integración inicial
 
 El arrecife abierto por hábitats, corales ramificados, esponjas, estrellas, medusas, tortugas, faro, viviendas, vuelo de aves, vista de corte, seis modos, seguimiento por selección, comida, depuración de fuerzas, perfiles, mezcla de audio, pruebas y composición de inmersión forman parte de la integración nueva. Se descartaron la lámpara de la pecera, el vidrio, las boyas independientes del prototipo y el código de motores duplicado.
 
-## Recursos
+## Evolución V2
+
+La etiqueta aqua-v1 identifica cf5dd4051364d2e69ea263a6277881c5f95e248d. Los módulos del acuario se amplían en Pelagic, Benthos y Discoveries. Las reglas de School incorporan escape ante depredadores. El terreno y Waves pasan a dar soporte a la galería, la navegación por varios puertos y la flotación multipunto de Frigate. El vidrio de la galería pertenece a una estructura abierta en ambos extremos, independiente de la antigua pecera. Los nuevos mapas físicos se documentan en [assets y licencias](ASSETS_Y_LICENCIAS.md).
+
+Se verificaron los SHA-256 finales contra los originales.
+
+- ACUARIO-3D.zip — 65DB8857F4B6D224B914B156B32D55D77FF6FE874C69B01873F026CFF6E678B4
+- Isla del Molino.rar — 2BA1F4329730F718D10C62757FB545EBE34D9223ECDA241658F9681B84422862
+
+## Recursos de V1
 
 La escena, el sonido, los iconos SVG y la textura de profundidad se generan localmente. No se empaquetan los PNG de la referencia, fuentes remotas, modelos descargados ni muestras externas. Se usa Three.js y sus módulos oficiales de fusión de geometrías, ayuda de normales y pase de pantalla completa, bajo licencia MIT disponible en node_modules/three/LICENSE tras instalar. Vite, Vitest, Playwright y Prettier se usan durante desarrollo. Las versiones se fijan en package-lock.json.

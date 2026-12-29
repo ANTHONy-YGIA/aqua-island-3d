@@ -15,6 +15,7 @@ export class Graphics {
       antialias: true,
       powerPreference: 'high-performance',
     }))
+    r.toneMapping = T.ACESFilmicToneMapping
     r.shadowMap.type = T.PCFShadowMap
     r.info.autoReset = false
     this.u = {
@@ -52,15 +53,23 @@ export class Graphics {
       sh.mapSize.set(map, map)
     }
     world.ocean.resize(w, h, ratio, segments)
+    const samples =
+      world.s.quality === 'Ultra' ? 4 : world.s.quality === 'Alto' ? 2 : 0
+    if (this.buffer.samples !== samples) {
+      this.buffer.dispose()
+      this.buffer.samples = samples
+    }
     this.buffer.setSize(r.domElement.width, r.domElement.height)
   }
   draw(world, camera) {
     const r = this.renderer,
       e = world.env
+    r.toneMappingExposure = world.s.exposure * (1 + 0.45 * (1 - e.day))
     r.info.reset()
     r.shadowMap.enabled = world.s.shadows
     world.ocean.water.visible = !world.cut
-    if (!world.cut) world.ocean.update(r, camera, e, world.wet)
+    if (!world.cut)
+      world.ocean.update(r, camera, e, world.wet, world.region.tunnel)
     if (world.wet > 0.001 || world.cut) {
       const u = this.u
       u.cutaway.value = Number(world.cut)
@@ -88,7 +97,10 @@ export class Graphics {
     const resources = new Set()
     this.scene.traverse((o) => {
       if (o.geometry) resources.add(o.geometry)
-      if (o.material) resources.add(o.material)
+      if (o.material) {
+        resources.add(o.material)
+        if (o.material.map) resources.add(o.material.map)
+      }
       if (o.isInstancedMesh) resources.add(o)
       if (o.shadow) resources.add(o.shadow)
     })

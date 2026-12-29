@@ -11,6 +11,7 @@ export class Ocean {
     this.scene = scene
     this.u = {
       bands: { value: env.waves.bands },
+      chop: { value: 0 },
       time: {},
       day: {},
       moon: { value: env.moon },
@@ -36,6 +37,13 @@ export class Ocean {
       forceSinglePass: true,
       depthWrite: false,
     })
+    this.advanced = material
+    this.basic = new T.MeshStandardMaterial({
+      color: 0x197d99,
+      transparent: true,
+      opacity: 0.85,
+      side: T.DoubleSide,
+    })
     this.water = new T.Mesh(undefined, material)
     this.water.frustumCulled = false
     this.water.renderOrder = 1
@@ -59,8 +67,16 @@ export class Ocean {
       p.setXYZ(i, stretch(p.getX(i)), 0, stretch(p.getZ(i)))
     this.water.geometry = g
   }
-  update(renderer, cam, e, wet) {
+  update(renderer, cam, e, wet, tunnel) {
     const u = this.u
+    this.water.material =
+      e.s.advancedWater || tunnel ? this.advanced : this.basic
+    this.water.position.set(
+      Math.round(cam.position.x / 8) * 8,
+      0,
+      Math.round(cam.position.z / 8) * 8,
+    )
+    u.chop.value = e.waves.chop
     u.time.value = e.time
     u.wind.value = e.wind
     u.cloud.value = e.cloud
@@ -71,6 +87,7 @@ export class Ocean {
     u.opacity.value = e.s.opacity
     u.mirrorOn.value = 0
     if (
+      !e.s.advancedWater ||
       !this.ratio ||
       !e.s.reflection ||
       cam.position.y < 0.32 ||
@@ -115,6 +132,8 @@ export class Ocean {
     u.mirrorOn.value = 1
   }
   dispose() {
+    this.advanced.dispose()
+    this.basic.dispose()
     this.target.dispose()
     this.u.bathy.value.dispose()
   }

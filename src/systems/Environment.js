@@ -24,25 +24,55 @@ export class Waves {
       w.set(
         k * Math.cos(angle),
         k * Math.sin(angle),
-        a * s.height * (0.26 + wind * 0.93),
+        a * (s.advancedWater === false ? 0 : s.height) * (0.26 + wind * 0.93),
         (w.w + dt * Math.sqrt(9.81 * k) * s.waveSpeed) % tau,
       )
     })
+    // Cota de pendiente horizontal para asegurar que la superficie tenga inversa.
+    const slope = this.bands.reduce((s, w) => s + w.z * Math.hypot(w.x, w.y), 0)
+    this.chop = Math.min(0.65, 0.52 / Math.max(0.01, slope))
   }
-  sample(x, z, n) {
-    let y = 0
-    if (n) n.set(0, 1, 0)
+  parametric(x, z, out, n) {
+    let y = 0,
+      xx = 1,
+      zz = 1,
+      xz = 0,
+      yx = 0,
+      yz = 0
+    out.set(x, 0, z)
     for (const w of this.bands) {
       const p = x * w.x + z * w.y - w.w
-      y += w.z * Math.sin(p)
+      const a = w.z * Math.sin(p),
+        d = w.z * Math.cos(p),
+        q = this.chop / Math.hypot(w.x, w.y)
+      y += a
+      out.x += q * w.x * d
+      out.z += q * w.y * d
       if (n) {
-        const d = w.z * Math.cos(p)
-        n.x -= d * w.x
-        n.z -= d * w.y
+        xx -= q * w.x * w.x * a
+        zz -= q * w.y * w.y * a
+        xz -= q * w.x * w.y * a
+        yx += w.x * d
+        yz += w.y * d
       }
     }
-    n?.normalize()
-    return y
+    n?.set(yz * xz - zz * yx, zz * xx - xz * xz, xz * yx - yz * xx).normalize()
+    out.y = y
+    return out
+  }
+  point = new Vector3()
+  sample(x, z, n) {
+    let u = x,
+      v = z
+    for (let i = 0; i < 10; i++) {
+      const p = this.parametric(u, v, this.point)
+      const dx = x - p.x,
+        dz = z - p.z
+      u += dx
+      v += dz
+      if (Math.abs(dx) + Math.abs(dz) < 1e-10) break
+    }
+    return this.parametric(u, v, this.point, n).y
   }
 }
 export class Environment {

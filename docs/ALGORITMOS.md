@@ -1,89 +1,48 @@
-# Algoritmos y supuestos
+# Algoritmos y simulación
 
-## Simulación ambiental
+## Relieve continuo
 
-```mermaid
-flowchart LR
- Reloj --> Hora
- Hora --> Sol
- Hora --> Luna
- Sol --> Iluminacion
- Luna --> Iluminacion
- Clima --> Nubes
- Clima --> Lluvia
- Clima --> Niebla
- Clima --> Viento
- Viento --> Palmeras
- Viento --> Molino
- Viento --> Ondas
- Ondas --> Cascos
- Ondas --> Inmersion
- Iluminacion --> Mar
- Iluminacion --> Fondo
- Inmersion --> Audio
- Lluvia --> Audio
-```
+[height.js](../src/world/island/height.js) combina la plataforma del molino con dos dorsales, la cresta oriental, seis islotes y un canal profundo. La función radial incluye perturbación por ruido de valor a varias frecuencias. Un máximo une los relieves y los pesos suaves rebajan el fondo en la gruta, los accesos, la dársena y el pecio. Las planicies de puertas, puentes, senderos y miradores reducen pendientes imposibles.
 
-En systems/Environment.js, el reloj solar avanza dt × rate / 60 horas módulo 24. A velocidad 1× transcurre un minuto simulado por segundo. La fase solar es 2π(hora − 6)/24. Se suaviza el seno en el intervalo [−0,16, 0,24] para obtener un factor diurno. Los recorridos del sol y la luna se estilizan para el encuadre. No se calculan efemérides.
+[Terrain.js](../src/world/island/Terrain.js) divide 288 × 192 m en 54 teselas de 32 m con 48 divisiones por lado. Consulta h a ambos lados de cada vértice con δ = 0,38 m. La normal es la normalización de (h(x−δ,z)−h(x+δ,z), 2δ, h(x,z−δ)−h(x,z+δ)). La consulta fuera de los límites de una tesela evita saltos de normal en las costuras. Los colores guardan pesos de césped, roca y camino. Otra evaluación llena la batimetría de 576 × 384 con un byte por muestra entre −16 y 2 m. Las profundidades mayores se saturan solo en esa textura.
 
-El vector climático converge a su destino por x + (objetivo − x)(1 − exp(−1,25 dt)). Dos senos a 0,7 y 1,9 rad/s modulan el viento. Con lluvia suficientemente intensa se producen pulsos de luz y ruido grave. No hay predicción meteorológica.
+## Ondas Gerstner
 
-## Batimetría y costa
+[Environment.js](../src/systems/Environment.js) conserva tres bandas de longitudes base 11, 5,5 y 2,8 m y amplitudes 0,18, 0,09 y 0,045 m. La condición meteorológica, las ráfagas y los mandos ajustan la amplitud y dirección. Para una coordenada inicial u = (x,z), sea k el vector de onda, D su dirección unitaria y θ = k·u − fase. La fase avanza con Δt √(9,81 |k|) por el control de velocidad.
 
-world/island/height.js deforma la distancia elíptica con ruido de valores interpolado y un seno. Suma elevaciones gaussianas, una pendiente rocosa al norte y funciones smoothstep para playa, plataforma y descenso hasta unos 18 m. La misma consulta coloca árboles y estructuras y restringe la marcha, el nado y la navegación. Terrain toma muestras en 232 × 232 celdas, estira la periferia para cubrir el horizonte y almacena una profundidad normalizada en un canal. El color varía con altura, ruido y pendiente estimada. La huella sinuosa del camino se reutiliza para excluir vegetación y colocar las cercas.
+- Desplazamiento horizontal acumulado Σ Q A D cos θ.
+- Desplazamiento vertical acumulado Σ A sin θ.
+- Q = min(0,65, 0,52 / max(0,01, Σ A |k|)). La cota evita pliegues al aumentar viento y frecuencia.
+- Para una consulta física en XZ ya desplazado, Waves.sample resta el error horizontal de cada aproximación al parámetro, hasta diez pasos o un residuo menor de 10⁻¹⁰. Waves.parametric proporciona la posición y, si se solicita, la normal derivada de dos tangentes.
 
-La textura usa una codificación suavizada de altura. Es una máscara visual, no una medición lineal en metros. La malla interpola entre muestras y puede diferir ligeramente de la función continua.
+El shader recibe los mismos cuatro valores por banda y Q. La malla finita interpola los vértices. La prueba de inversión usa el modelo continuo, de modo que la tolerancia no constituye una medición del error de rasterización.
 
-## Oleaje y cascos
+## Galería y medios
 
-Para cada dirección unitaria d, longitud λ y frecuencia relativa f, k = 2πf/λ. Se integra la fase φ con incremento sqrt(9,81 k) × velocidad × dt y reducción módulo 2π. La amplitud resulta de multiplicar la base por el control de altura y por (0,26 + 0,93 viento).
+La variable de avance es x entre 14 y 86. El eje lateral sigue 2 + 4,3 sen²(π saturar((x−30)/40)). Con d = min(x−14, 86−x), la cota vale 1,8 − 10,55 smoothstep(0,22,d) − 0,9 smoothstep(23,36,d). El piso central llega a −9,65 m. La señal indica los 72 m proyectados en X. La longitud sobre las rampas es superior.
 
-- θᵢ = kᵢ dᵢ · (x,z) − φᵢ
-- h = Σ Aᵢ sen(θᵢ)
-- ∇h = Σ Aᵢ kᵢ dᵢ cos(θᵢ)
-- N = normalizar(−∂h/∂x, 1, −∂h/∂z)
+[Tunnel.js](../src/world/tunnel/Tunnel.js) barre 144 tramos con una media elipse de 32 divisiones sobre paredes de 1,45 m. La elevación del arco es 2,35 m. El semiancho aumenta de 2,32 a 3,4 m junto a los bancos. El eje Catmull-Rom de inspección interpola muestras de esta función a la altura de los ojos. Las comprobaciones de volumen evalúan la elipse y el piso, sin consultar triángulos.
 
-CPU y GLSL reciben los mismos vectores de cuatro componentes (kx, kz, amplitud, fase). Fleet coloca el centro en h y premultiplica el giro de rumbo por el cuaternión que alinea +Y con N. Esto produce cabeceo y balanceo. El modelo es tangente en un punto, por lo que los extremos del casco pueden cortar una cresta corta. Se comprueba el siguiente centro y un punto adelantado en el sentido de avance. Se excluyen fondo superior a −1,25 m, el muelle y el exterior del radio de 79 m.
+- En marcha la diferencia entre dos valores consecutivos del eje acompaña la curva. Los márgenes bloquean el cristal y la posición lateral sigue siendo controlable.
+- En buceo se ensancha el volumen 0,29 m. Para peces se añade margen por cuerpo y se invierte la velocidad de penetración.
+- region calcula primero la profundidad física. El estado seco fuerza wet a cero en el interior. El gráfico, el audio, las partículas y el HUD consultan ese resultado.
 
-## Comportamiento de peces
+## Movimiento, exploración y embarcaciones
 
-```mermaid
-flowchart TD
- P[Estado común al inicio del paso] --> Hash[Reconstruir índice 3D]
- Hash --> Near[Consultar 27 celdas]
- Near --> S[Separación]
- Near --> A[Alineación]
- Near --> C[Cohesión]
- S --> F[Suma ponderada]
- A --> F
- C --> F
- Home[Hábitat y profundidad] --> F
- Food[Alimento, cámara y rocas] --> F
- F --> Cap[Limitar aceleración]
- Cap --> V[Integrar y limitar velocidad]
- V --> B[Corregir fondo y superficie]
- B --> M[Matriz de instancia y aletas]
-```
+[Collision.js](../src/physics/Collision.js) divide desplazamientos en pasos de hasta 0,16 m. Evalúa cilindros para vegetación y edificios sólidos, vanos en casa y estación y superficies específicas de marcha. La altura ocular es 1,65 m. Las caídas terrestres se integran con g = 9,81 m/s² y límite de velocidad. La cueva usa una sección dependiente de Z. El pecio permite las aberturas de proa, popa y cubierta.
 
-entities/fish/Boids.js usa celdas cúbicas de 3,6 m. El índice entero linealiza coordenadas con separación de 256 por eje dentro del dominio acotado. Se consulta la celda propia y sus 26 vecinas. Para distancias al cuadrado inferiores a 0,95 se acumula 1,6(p − vecino)/(d² + 0,013). Hasta d² < 12 y dentro del mismo grupo se añaden 0,88(velocidad media − v) y 0,54(centro − p).
+[Frigate.js](../src/entities/boats/Frigate.js) transforma cuatro puntos de casco al mundo. Promedia sus alturas para la traslación vertical. El cabeceo usa atan2 de la diferencia longitudinal sobre 14 m y el balanceo de la diferencia transversal sobre 5,08 m. Se aplica la orientación en orden YXZ. Los barcos pequeños alinean su eje vertical con la normal local mediante cuaternión.
 
-La fuerza de hábitat oscila alrededor de un centro por grupo. Se suman evasión del usuario a menos de 2,5 m, obstáculos indexados, corrección anticipada de fondo y atracción por comida a menos de 12 m durante ocho segundos. Las reglas base se conservan por separado para la visualización. La fuerza total se limita a 4,8 antes del paso semimplícito de 1/45 s. Primero se calculan todas las fuerzas, después se integra la población. Las cinco variantes tienen talla y velocidad distintas. Se acota la posición vertical con relación al nivel medio y al lecho.
+La aceleración de Aurora es 3 m/s² antes del amortiguamiento, con límites de −3 y 10 m/s y giro suavizado hacia ±0,47 rad/s. Se prueban seis muestras de calado, límites, accesos y muelles, más la proximidad a los barcos pequeños en avance. Un amarre válido corrige la pose y habilita la pasarela. El peatón se expresa en el marco del barco, transforma el incremento por el cuaternión inverso y comprueba la cubierta antes de aplicar localToWorld. Esto evita acumular la deriva de las olas en los pies.
 
-El coste esperado es O(N + pares cercanos) para una densidad moderada. Si todos los agentes se concentran en una sola celda, el peor caso vuelve a ser cuadrático. No se modelan metabolismo, reproducción ni relaciones tróficas.
+## Cardúmenes y depredadores
 
-## Inmersión y corte
+[Boids.js](../src/entities/fish/Boids.js) reconstruye celdas de 3,6 m y examina la celda propia y sus 26 vecinas. Para d² menor de 0,95, la separación aporta 1,6 Δp / (d² + 0,013). Dentro del mismo cardumen y con d² menor de 12, se suman 0,88 (velocidad media − velocidad actual) y 0,54 (centro − posición). Se agregan hogar móvil, profundidad, roca, alimento, cámara, suelo y galería.
 
-```mermaid
-flowchart LR
- XZ[Posición de cámara] --> H[Evaluar olas]
- H --> D[Altura local menos Y]
- D --> M[Profundidad positiva]
- D --> W[Smoothstep de transición]
- W --> Fog[Niebla y partículas]
- W --> Mix[Mezcla de audio]
- W --> Post[Distorsión y rayos]
- M --> Post
- M --> HUD
-```
+Cada tiburón a menos de 6,2 m aporta el vector unitario de alejamiento multiplicado por 8,2 (1 − d/6,2). Después se limita la fuerza total a 4,8. El paso de 1/45 s calcula todas las fuerzas antes de mover a los peces. El coste esperado es proporcional al número de peces y sus vecinos locales, con peor caso cuadrático si todos ocupan la misma celda.
 
-La transición usa un intervalo de −0,22 a 0,32 m. El render sigue activo durante la pausa para inspeccionar el mundo. El modo X coloca la cámara a nivel medio con campo de 65°, esconde la malla del agua y dibuja la separación ondulada en coordenadas de pantalla. Es una sección didáctica con niebla aproximada por distancia en la mitad inferior. El recorrido normal mantiene activa la superficie física.
+[Pelagic.js](../src/entities/fish/Pelagic.js) genera perfiles interpolados por anillos y patrullas elípticas con fases, cotas y velocidades distintas. Ajusta la altura por el fondo y el techo de la galería. Las diferencias sucesivas orientan los cuerpos. Los delfines ascienden al respirar y las rayas ondulan lateralmente. En [Benthos.js](../src/entities/fish/Benthos.js) cada brazo del pulpo tiene tres huesos y un mezclador. Cangrejos y medusas animan traslación y escala respectivamente.
+
+## Tiempo y cine
+
+Environment avanza la hora en Δt × tasa / 60 y amortigua cuatro valores de clima. Tour concatena una aproximación Catmull-Rom, el tramo analítico sobre el suelo y una salida Catmull-Rom. En los 63 segundos del ciclo se interpolan objetivos visuales y se aproxima la hora a 17,86 para el cierre. Al abandonar el modo se recupera la referencia temporal anterior.

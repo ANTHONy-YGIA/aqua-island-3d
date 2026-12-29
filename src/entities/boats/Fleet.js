@@ -1,3 +1,4 @@
+import { Frigate } from './Frigate.js'
 import * as T from 'three'
 import { group, Parts, shape, V } from '../../geometries/kit.js'
 import { navigable } from '../../world/island/height.js'
@@ -100,12 +101,29 @@ function sailboat(scene, mat, x, z, color) {
   return g
 }
 export class Fleet {
-  speed = 0
-  yaw = 1.98
+  large = false
+  get boat() {
+    return this.large ? this.ship.root : this.small
+  }
+  get speed() {
+    return this.large ? this.ship.speed : this.drift
+  }
+  get yaw() {
+    return this.large ? this.ship.yaw : this.heading
+  }
+  reset() {
+    this.large = false
+    this.heading = 1.98
+    this.drift = 0
+    this.small.position.set(-10, 0, 21)
+    this.ship.reset()
+  }
   constructor(scene, mat) {
-    this.boat = sailboat(scene, mat, -10, 21, '#fd5522')
-    this.other = sailboat(scene, mat, 17, 12, '#07649a')
+    this.ship = new Frigate(scene, mat)
+    this.small = sailboat(scene, mat, -10, 21, '#fd5522')
+    this.other = sailboat(scene, mat, 20, 16, '#07649a')
     this.other.scale.setScalar(0.71)
+    this.reset()
     this.wake = new T.InstancedMesh(
       new T.CircleGeometry(0.16, 7).rotateX(-Math.PI / 2),
       new T.MeshBasicMaterial({
@@ -121,41 +139,52 @@ export class Fleet {
     scene.add(this.wake)
     this.dummy = new T.Object3D()
   }
-  update(e, dt, keys) {
-    const p = this.boat.position
+  updateSmall(e, dt, keys) {
+    const p = this.small.position
     if (keys) {
-      this.yaw +=
+      this.heading +=
         dt * 1.14 * (Number(keys.has('KeyA')) - Number(keys.has('KeyD')))
-      this.speed = keys.has('Space')
+      this.drift = keys.has('Space')
         ? 0
         : clamp(
-            this.speed +
+            this.drift +
               4 * dt * (Number(keys.has('KeyW')) - Number(keys.has('KeyS'))),
             -3.4,
             9,
           )
     }
-    this.speed = damp(this.speed, 0, 0.33, dt)
-    const dx = Math.sin(this.yaw),
-      dz = Math.cos(this.yaw),
-      x = p.x + dx * dt * this.speed,
-      z = p.z + dz * dt * this.speed
+    this.drift = damp(this.drift, 0, 0.33, dt)
+    const dx = Math.sin(this.heading),
+      dz = Math.cos(this.heading),
+      x = p.x + dx * dt * this.drift,
+      z = p.z + dz * dt * this.drift
     if (
       navigable(x, z) &&
+      !this.ship.nearHull(x, z) &&
       navigable(
-        x + dx * Math.sign(this.speed) * 1.6,
-        z + dz * Math.sign(this.speed) * 1.6,
+        x + dx * Math.sign(this.drift) * 1.6,
+        z + dz * Math.sign(this.drift) * 1.6,
       )
     )
       p.set(x, 0, z)
-    else this.speed = 0
-    floatBoat(this.boat, e.waves, this.yaw)
+    else this.drift = 0
+    floatBoat(this.small, e.waves, this.heading)
+  }
+  update(e, dt, keys) {
+    this.updateSmall(e, dt, this.large ? null : keys)
+    this.ship.neighbors = [this.small.position, this.other.position]
+    this.ship.update(e, dt, this.large ? keys : null)
+    const dx = Math.sin(this.yaw),
+      dz = Math.cos(this.yaw),
+      { x, z } = this.boat.position
     floatBoat(this.other, e.waves, -1.22 + 0.1 * Math.sin(e.time))
-    this.wake.count = Math.round(Math.abs(this.speed) * 10)
+    this.wake.count = Math.min(90, Math.round(Math.abs(this.speed) * 10))
     for (let i = 0; i < this.wake.count; i++) {
       const a = (i * 0.37 + e.time * 1.9) % 6,
-        b = (i % 2 ? 1 : -1) * (0.57 + a * 0.19 + 0.18 * Math.cos(i)),
-        d = (a + 1.74) * Math.sign(this.speed)
+        b =
+          (i % 2 ? 1 : -1) *
+          ((this.large ? 1.69 : 0.57) + a * 0.19 + 0.18 * Math.cos(i)),
+        d = (a + (this.large ? 9.4 : 1.74)) * Math.sign(this.speed)
       const w = this.dummy
       w.position.set(x - dx * d + dz * b, 0, z - dz * d - dx * b)
       w.position.y = e.waves.sample(w.position.x, w.position.z) + 0.046

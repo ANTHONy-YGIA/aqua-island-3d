@@ -28,7 +28,7 @@ describe('Superficie compartida', () => {
       (v, w) => v + w.z * Math.sin(4 * w.x - 3 * w.y - w.w),
       0,
     )
-    expect(sea.sample(4, -3)).toBeCloseTo(y, 10)
+    expect(sea.parametric(4, -3, V()).y).toBeCloseTo(y, 10)
   })
   it('la pendiente analítica coincide con diferencias finitas', () => {
     const n = V(),

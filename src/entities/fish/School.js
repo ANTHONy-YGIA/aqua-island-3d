@@ -44,42 +44,67 @@ const species = [
     1.09,
     2.1,
   ],
+  [
+    'Pez linterna',
+    'Habita en aguas profundas. Los fotóforos se distribuyen a lo largo del vientre.',
+    '#376088',
+    '#8effde',
+    0.56,
+    1.05,
+  ],
 ]
 const homes = [
   [0, -4.56, 26],
   [3, -3, 24],
   [-2, -5.3, 28],
   [-12, -3, 23],
-  [13, -4, 25],
-  [24, -3, 8],
-  [-21, -3, -16],
-  [6, -5, -28],
+  [28, -7.34, 44],
+  [47, -6.7, 12.4],
+  [53, -6.3, 0.4],
+  [49, -3.6, 6],
+  [25, -6.5, 47],
+  [97, -4, 27],
+  [-23, -8.35, 37],
+  [38, -13, 34],
 ]
 function fishGeometry(k) {
   const p = new Parts(),
     [, , base, accent] = species[k],
     h = k === 4 ? 0.24 : 0.34
+  if (k === 5)
+    for (let j = 0; j < 6; j++)
+      for (const s of [-1, 1])
+        p.oval(
+          '#92fff6',
+          0.031,
+          0.034,
+          0.03,
+          s * 0.136,
+          -0.106,
+          0.34 - j * 0.116,
+        )
   const body = p.add(
-    new T.SphereGeometry(1, 12, 18).rotateX(Math.PI / 2).scale(0.165, h, 0.76),
+    new T.SphereGeometry(1, 18, 32).rotateX(Math.PI / 2).scale(0.165, h, 0.76),
     base,
   )
   const v = body.attributes.position,
-    c = body.attributes.color,
-    band = new T.Color(accent)
+    c = body.attributes.color
   for (let i = 0; i < v.count; i++) {
     const z = v.getZ(i),
       y = v.getY(i)
     v.setX(i, v.getX(i) * (1 + z * 0.54))
     v.setY(i, y * (1 + z * 0.44))
-    if (
-      k < 3 &&
-      (Math.abs(z + 0.486) < 0.05 ||
-        Math.abs(z - 0.26) < 0.04 ||
-        Math.abs(z) < 0.04)
+    const tone = new T.Color(base).lerp(
+      new T.Color('#fff5d1'),
+      Math.max(0, -y - 0.08) * 1.35,
     )
-      c.setXYZ(i, band.r, band.g, band.b)
+    c.setXYZ(i, tone.r, tone.g, tone.b)
+    const nx = v.getX(i) / 0.027,
+      ny = v.getY(i) / (h * h),
+      nz = z / 0.577
+    const length = Math.hypot(nx, ny, nz)
+    body.attributes.normal.setXYZ(i, nx / length, ny / length, nz / length)
   }
-  body.computeVertexNormals()
   // Aleta caudal de dos lóbulos y muesca central, orientada hacia -Z.
   p.add(
     shape(
@@ -97,18 +122,25 @@ function fishGeometry(k) {
   )
   for (const s of [-1, 1]) {
     p.add(
-      new T.SphereGeometry(1, 7, 5).scale(0.055, 0.077, 0.077),
+      new T.SphereGeometry(1, 7, 5).scale(0.052, 0.066, 0.066),
       '#fff7cb',
       0.128 * s,
       0.078,
       0.473,
     )
     p.add(
-      new T.SphereGeometry(1, 7, 5).scale(0.039, 0.057, 0.057),
+      new T.SphereGeometry(1, 7, 5).scale(0.033, 0.055, 0.055),
       '#112036',
-      0.158 * s,
+      0.167 * s,
       0.078,
       0.483,
+    )
+    p.oval('#f1faff', 0.009, 0.012, 0.013, 0.198 * s, 0.095, 0.496)
+    p.rod(
+      '#4e392c',
+      [s * 0.055, -0.046, 0.721],
+      [s * 0.008, -0.045, 0.756],
+      0.009,
     )
     p.add(
       shape(
@@ -118,7 +150,12 @@ function fishGeometry(k) {
       accent,
     )
   }
-  return p.build()
+  const geometry = p.build()
+  const markings = new Float32Array(geometry.attributes.position.count)
+  // Las aletas, ojos y boca conservan su color propio.
+  if (k < 3) markings.fill(k + 1, 0, v.count)
+  geometry.setAttribute('marking', new T.BufferAttribute(markings, 1))
+  return geometry
 }
 export class School {
   grid = new SpatialGrid()
@@ -158,10 +195,11 @@ export class School {
     const r = random(982)
     for (let i = 0; i < this.s.fish; i++) {
       const school = i % this.s.schools,
-        k = school % species.length,
+        k = school >= 10 ? 5 : school % 5,
         home = V(...homes[school])
       const p = home.clone().add(V(r(-4, 4), r(-1.3, 1.3), r(-1.8, 1.8))),
         v = V(r(0.6, 1.3) * (school % 2 ? -1 : 1), 0, r(-0.5, 0.5))
+      if (ground(p.x, p.z) > -1.75) p.copy(home)
       constrain(p, v)
       const m = this.models[k],
         f = {
@@ -172,6 +210,8 @@ export class School {
           home,
           force: V(),
           rules: [V(), V(), V()],
+          escape: V(),
+          prior: V(),
           scale: r(0.77, 1.22) * species[k][4],
           speed: r(0.79, 1.24) * species[k][5],
           m,
@@ -213,14 +253,21 @@ export class School {
         player,
         this.foodTime > 0 ? this.food : null,
         t,
+        this.predators,
+        this.s.schooling,
       )
     this.timer += dt
     for (const f of this.fish) {
       f.v
         .addScaledVector(f.force, dt)
         .clampLength(f.speed * 0.52, f.speed * 1.34)
+      f.prior.copy(f.p)
       f.p.addScaledVector(f.v, dt)
       constrain(f.p, f.v)
+      if (ground(f.p.x, f.p.z) > -1.5) {
+        f.p.copy(f.prior)
+        f.v.negate()
+      }
       if (this.s.trails && this.timer > 0.16) {
         f.history.push(f.p.clone())
         if (f.history.length > 22) f.history.shift()

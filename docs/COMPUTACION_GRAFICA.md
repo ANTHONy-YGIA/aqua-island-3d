@@ -1,29 +1,39 @@
-# Fundamentos de computación gráfica
+# Fundamentos de computación gráfica en V2
 
-La simulación utiliza la rasterización WebGL2 de Three.js. Los ejemplos se pueden comprobar modificando el proyecto o activando T durante la ejecución.
+## Espacios y transformaciones
 
-| Fundamento | Implementación | Comprobación |
+El sistema es diestro con Y vertical y metros como escala. Una posición local pasa por la matriz de modelo M, la inversa de la cámara V y la proyección perspectiva P. Tras calcular P V M p se divide por w para obtener coordenadas normalizadas de dispositivo. La cámara de Three.js observa en −Z. Explorer adapta la orientación del objeto auxiliar de mirada mediante una rotación π alrededor de Y. Interpola posición y campo visual y usa slerp entre cuaterniones para cambiar de modo.
+
+En el molino, el rotor es hijo de la torre y las aspas son hijas del rotor. La rotación dependiente del viento se aplica una sola vez al grupo. En Aurora, p_mundo = M_barco p_cubierta. Para un desplazamiento de marcha se aplica la rotación inversa antes de probar límites locales. La traslación afecta a puntos y no a vectores de dirección.
+
+## Modelado y geometría diferencial
+
+- Los índices de dos triángulos por celda enlazan la rejilla del terreno. El gradiente estimado por diferencias centrales define las normales de sus vértices.
+- El túnel barre una sección elíptica sobre una función de X. Las elipses también permiten evaluar interior y exterior sin lanzar rayos por toda la escena.
+- El perfil Catmull-Rom de tiburones y delfines interpola radio, centro y eje longitudinal. Girar los radios alrededor del eje forma anillos que se conectan con índices. En las mantarrayas el semiancho normalizado regula el perfil alar.
+- Las normales de Gerstner nacen del producto cruz de derivadas paramétricas. Los mapas normales cambian la respuesta local a la iluminación sin aumentar la silueta del terreno.
+
+## Iluminación y materiales
+
+MeshStandardMaterial define una respuesta microfacetada con rugosidad. El mapa de oclusión atenúa luz indirecta en cavidades. El mapa de color se decodifica a espacio lineal, se combina con iluminación y se aplica la transformación tonal en la salida. Para las superficies transparentes, la contribución especular aumenta en ángulos rasantes mediante F ≈ F₀ + (1 − F₀)(1 − N·V)⁵. El vidrio y el agua usan distintos F₀.
+
+La aproximación de Beer-Lambert por canal I(d) = I₀ exp(−σd) atenúa el rojo antes que el azul. Una contribución ambiental simula luz dispersada en el camino. Frente al cristal, la longitud del segmento de agua se estima descontando espacio de aire. El observador seco mantiene una referencia nítida en barandillas y suelo.
+
+## Visibilidad, animación y selección
+
+La prueba de profundidad resuelve opacos. Las capas translúcidas se ordenan y dejan la escritura de profundidad desactivada. El corte realiza una sola proyección del mundo, compuesta por regiones de pantalla. El frustum descarta teselas invisibles y las instancias agrupan organismos con geometría compartida.
+
+El shader de aletas evalúa una deformación dependiente del tiempo y la distancia al eje corporal. Los brazos de pulpo usan mallas con pesos e índices de huesos, clips y AnimationMixer. El movimiento colectivo se calcula en CPU con un paso fijo. Las tres escalas de movimiento son independientes.
+
+En la selección se transforma el puntero a (2x/ancho − 1, 1 − 2y/alto). Raycaster proyecta el rayo y obtiene la primera intersección visible entre objetos registrados. Un identificador de instancia permite recuperar un pez en el lote y seleccionar su velocidad, trayectoria o cardumen.
+
+## Experimentos reproducibles
+
+| Pregunta | Experimento | Resultado que se debe observar |
 |---|---|---|
-| Vectores y productos | Boids calcula diferencias, medias y longitudes. Explorer obtiene la dirección lateral con producto vectorial. El agua usa productos escalares. | Activa velocidades y fuerzas en buceo. |
-| Traslación, escala y rotación | geometries/kit.js transforma geometrías locales y construye matrices para InstancedMesh. | Observa palmeras que comparten geometría con distintas proporciones. |
-| Jerarquía y marcos | Landmarks coloca el molino sobre el terreno, el rotor en la torre y los brazos en el rotor. | El buje mantiene su centro cuando giran las aspas. |
-| Coordenadas homogéneas | El vértice del agua forma vec4(pos,1). Un punto incorpora la traslación. Una dirección homogénea con w = 0 la omite. | Compara el desplazamiento de posición con la orientación de la normal. |
-| Modelo, vista y proyección | Surface calcula modelMatrix × instanceMatrix × posición local. water.vert.glsl ya trabaja en espacio mundial, con modelo identidad. Aplica projectionMatrix × viewMatrix. | Cambia la órbita sin alterar las distancias entre objetos. |
-| Perspectiva | Explorer usa planos 0,055 y 420, campo vertical normal de 45° y aspecto de la ventana. La GPU divide por w antes de pasar a coordenadas de pantalla. | Compara el tamaño aparente de la puerta y el faro al acercarte. |
-| Indexación | Terrain edita los vértices de PlaneGeometry conservando índices. Las hojas conectan columnas de tres vértices. Parts convierte a triángulos independientes para fusionar piezas rígidas. | Activa la malla de alambre. |
-| Normales | computeVertexNormals reconstruye el relieve. La derivada de las ondas genera la normal del mar. Los materiales Lambert de Three.js aplican sus transformaciones de normales. | Selecciona la torre y activa Normales. |
-| Interpolación | Mezcla exponencial del clima, curva Catmull-Rom de cine, slerp de orientaciones y atributos interpolados entre vértices. | Cambia a Tormenta y mira la transición. |
-| Iluminación ambiental, difusa y especular | Luz hemisférica de cielo y suelo, términos Lambert, luz direccional solar o lunar, dos luces puntuales nocturnas y reflejo especular del océano. | Alterna Día, Ocaso y Noche. |
-| Materiales y textura | Colores por vértice, color de instancia, batimetría de un canal, color reflejado y trama procedural de arena. | Cambia color y opacidad. Compara el material de normales. |
-| Transparencia | El agua prueba profundidad, no escribe profundidad y compone con alfa. La estela y los puntos se ordenan después. | Reduce opacidad para ver los pilotes. |
-| Reflexión y refracción | Cámara simétrica, proyección al mapa de reflejo, Fresnel y muestreo de batimetría desplazado por refract. | Alterna reflejos en calidad Media o superior. |
-| Rasterización y profundidad | La GPU convierte triángulos en fragmentos, interpola atributos y oculta superficies posteriores mediante el búfer de profundidad. | Rodea el molino para ver qué piezas tapa. |
-| Descarte de caras | El suelo utiliza FrontSide, la esfera del cielo BackSide y el océano DoubleSide. | Mira el agua desde abajo. |
-| Programas de GPU | Los vértices desplazan olas, hojas y aletas. Los fragmentos calculan cielo, brillo, espuma, absorción, cáusticas y composición. | Véase [SHADERS](SHADERS.md). |
-| Generación y animación procedurales | Ruido interpolado, semillas deterministas, ramificación recursiva, jerarquía de alas, variación temporal sinusoidal y reglas de grupo. | Compara el paisaje al recargar y al dejar transcurrir tiempo. |
-| Partículas y tiempo real | Buffers de puntos con movimiento modular para lluvia, burbujas y suspensión. Mallas instanciadas para alimento y estela. | Alterna partículas y revisa el contador. |
-| Presupuesto de GPU | Geometrías fusionadas, instancias, visibilidad por distancia, límites de resolución, pases condicionados y perfil adaptativo. | Compara llamadas y triángulos entre vistas. |
-
-## Límites de las ayudas
-
-Los vectores de las normales y la caja se calculan sobre la geometría de CPU y la matriz de la pieza elegida. El aleteo y el viento se aplican después, en GPU. El material de normales sustituye temporalmente los materiales del mundo, por lo que tampoco aplica esas deformaciones. La malla de alambre afecta a los materiales Lambert de geometría, no a los efectos de pantalla.
+| ¿Qué aporta la normal? | Seleccionar el molino y activar normales y caja | El sentido de los segmentos cambia con la superficie |
+| ¿Cómo se comparte el oleaje? | Ver Aurora, activar flotabilidad y modificar dirección y altura | Cuatro apoyos se desplazan en Y y el casco cambia de orientación |
+| ¿Cómo distinguir profundidad e inmersión? | Caminar al centro con G y W y luego visitar el arrecife | Puede haber profundidad positiva bajo techo sin filtro de buceo |
+| ¿Cómo se organiza un grupo? | En 3, activar fuerzas Boids y desactivar sus reglas | Desaparecen separación, alineación y cohesión. Permanecen hábitat, depredadores y alimento |
+| ¿Qué se calcula en GPU? | Alternar deformación y vegetación en T | Se detienen deformaciones de vértices mientras las trayectorias continúan |
+| ¿Cómo se reduce el trabajo? | Comparar perfiles en la misma vista | Varían tamaño de destino, sombras, geometría de agua y partículas |

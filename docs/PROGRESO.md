@@ -1,5 +1,17 @@
 # Plan y progreso
 
+## V2 · Ocean Exploration
+
+Completadas la preservación en aqua-v1 y la auditoría de [PLAN_V2](PLAN_V2.md). Se cerraron las nueve fases con la compilación en dist, 33 casos unitarios y diez casos de navegador aprobados. El registro inferior corresponde a V1.
+
+- Se ampliaron el terreno y los materiales. Se integraron las dos islas, la estación, la galería seca, el puerto y la segunda dársena.
+- Se implementaron la observación de depredadores, la gruta, el pecio y Aurora con plataforma móvil. Se incorporaron la carta, audio por región, demostraciones gráficas y cine.
+- Tras detectar una roca invasora en la rampa se verificó la generación de obstáculos en la prueba unitaria. Se repitieron los recorridos de ida y vuelta en Brave con la RTX 3050.
+
+Consultar [pruebas](PRUEBAS.md), [mediciones](RENDIMIENTO.md) y [límites de V2](CHANGELOG_V2.md).
+
+## Registro V1
+
 - [x] Extraer, verificar fuentes, identificar migraciones y riesgos. Windows, Node 26.13.0, npm 11.20.0 y Edge disponibles.
 - [x] Configurar Vite, WebGL2, ciclo y cámaras.
 - [x] Integrar relieve, molino, agua y arrecife en una escena.

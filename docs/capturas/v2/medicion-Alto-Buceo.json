@@ -1,0 +1,13 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025A2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "frames": 120,
+  "ms": 16.664999999999996,
+  "fps": 60.00600060006002,
+  "p95": 16.800000000000182,
+  "version": "159.0.8154.59",
+  "profile": "Alto",
+  "camera": "Buceo",
+  "panel": "60.0 FPS   16.66 ms/cuadro\n228 llamadas · 2316760 triángulos\n116 peces · 1208 partículas\n186 geometrías · 35 texturas\nXYZ  7.0  -4.4  34.0\n4.49 m · 10:34 · 9.1 km/h\nOcéano abierto · Alto\n154 entidades de fauna y flota activa\nANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025A2) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

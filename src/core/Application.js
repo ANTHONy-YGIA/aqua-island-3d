@@ -55,6 +55,17 @@ export class Application {
     bus.on('key', (k) => {
       const a = {
         KeyP: 'pause',
+        KeyL: 'torch',
+        KeyG: 'go-tunel',
+        KeyB: 'go-puerto',
+        KeyK: 'ship',
+        KeyJ: 'helm',
+        KeyN: 'dock',
+        KeyM: 'map',
+        KeyI: 'go-isla',
+        KeyC: 'go-cueva',
+        KeyO: 'go-pecio',
+        KeyZ: 'aerial',
         KeyT: 'Técnico',
         KeyH: 'hide',
         KeyR: 'reset',
@@ -92,8 +103,53 @@ export class Application {
   }
   action(a) {
     const { s, world: w, hud: h, ex } = this
-    const selected = this.debug.selected?.fish || w.school.fish[0]
+    const selected =
+      this.debug.selected?.animal ||
+      this.debug.selected?.fish ||
+      w.school.fish[0]
+    if (a.startsWith('go-')) {
+      ex.visit(a.slice(3))
+      h.mode(ex.mode)
+      return
+    }
     switch (a) {
+      case 'aerial':
+        this.mode('Orbital')
+        ex.focus.set(44, 1, 0)
+        ex.radius = 126
+        ex.yaw = 0.03
+        ex.pitch = 0.55
+        break
+      case 'torch':
+        s.torch = !s.torch
+        break
+      case 'ship':
+        w.fleet.large = true
+        this.mode('Velero')
+        break
+      case 'sloop':
+        w.fleet.large = false
+        this.mode('Velero')
+        break
+      case 'helm':
+        if (
+          ex.aboard &&
+          Math.hypot(ex.collision.deck.x, ex.collision.deck.z + 1.68) < 2.65
+        ) {
+          w.fleet.large = true
+          this.mode('Velero')
+        } else if (ex.mode === 'Velero' && w.fleet.large) {
+          ex.board()
+          h.mode('A pie')
+        }
+        break
+      case 'dock':
+        w.fleet.ship.dock()
+        break
+      case 'map':
+        h.open(null)
+        s.chart = !s.chart
+        break
       case 'pause':
         s.paused = !s.paused
         break
@@ -117,6 +173,7 @@ export class Application {
         h.hide()
         break
       case 'close':
+        s.chart = false
         h.open(null)
         h.inspect(null)
         break
@@ -143,9 +200,8 @@ export class Application {
         Object.assign(s, defaults(initialQuality()))
         w.school.crumbs.visible = false
         w.school.foodTime = 0
-        w.fleet.boat.position.set(-10, 0, 21)
-        w.fleet.yaw = 1.98
-        w.fleet.speed = 0
+        w.fleet.reset()
+        w.hourBeforeTour = null
         w.env.reset()
         w.land.rotor.rotation.z = 0
         w.accumulator = 0
@@ -168,8 +224,8 @@ export class Application {
     const { world: w, gfx, ex, s } = this
     if (real > 0) this.ms += 0.09 * (real * 1000 - this.ms)
     w.update(s.paused ? 0 : dt, dt, ex, gfx.ratio)
-    this.audio.update(w)
-    this.debug.update()
+    this.audio.update(w, ex.camera)
+    this.debug.update(ex.camera)
     gfx.draw(w, ex.camera)
     if (this.photo) {
       gfx.capture()
@@ -195,7 +251,10 @@ export class Application {
     cancelAnimationFrame(this.frameId)
     this.life.abort()
     this.audio.dispose()
+    this.world.benthos.dispose()
+    this.world.mat.textures.dispose()
     this.world.ocean.dispose()
+    this.debug.basic.dispose()
     this.debug.compare.dispose()
     this.gfx.dispose()
   }

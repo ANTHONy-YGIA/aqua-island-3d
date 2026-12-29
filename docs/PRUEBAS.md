@@ -1,32 +1,32 @@
-# Verificación local
+# Validación de V2
 
-El 14 de diciembre de 2026 se utilizó Windows con Node 26.13.0, npm 11.20.0, Three.js 0.187.0, Vite 8.4.3, Vitest 5.1.2 y Playwright 1.66.0.
-
-| Comando | Resultado observado |
+| Comando | Resultado de cierre |
 |---|---|
-| npm run test | 19 pruebas aprobadas en dos archivos |
-| npm run build | Producción generada en dist |
-| npm run test:e2e | 4 casos aprobados en 59,7 s, sin errores de página ni mensajes de consola de tipo error |
+| npm run test | 33 casos pasaron en tres archivos de Vitest |
+| npm run test:e2e | 10 casos pasaron con un trabajador de Playwright en Brave, aproximadamente 3,2 min |
+| npm run build | Compilación de producción correcta en dist |
+| Vista previa | HTTP 200 en el puerto 4173. El título y el nombre de bundle corresponden al build V2 |
 
-## Vitest
+## Cobertura automatizada
 
-tests/unit/simulation.test.js verifica suma de fases, gradiente por diferencias centrales, orientación del casco, amplitud cero, costa y muelle, profundidad, reloj de 24 horas, interpolación, clima y pausa, configuraciones, tres reglas de grupo, celdas adyacentes, estímulos, fondo y superficie. Incluye 180 pasos con 240 peces y ocho grupos.
+Se conservaron los casos de exploración y simulación originales. La fase de onda se comprueba sobre la coordenada paramétrica inicial y se añadió una prueba de inversión del desplazamiento horizontal. [ocean.test.js](../tests/unit/ocean.test.js) incorpora el paso real entre ambas islas con la generación de obstáculos, dimensiones del túnel y regiones, paredes, cámaras, techo de la gruta, bodega, flotación, navegación, amarre, cubierta móvil y depredadores.
 
-tests/unit/exploration.test.js recorre 630 pasos de 0,1 s de cine y comprueba cierre, inmersión y distancia al lecho. También verifica altura y bloqueo a pie, ascenso manual durante la pausa y restauración de las fases y del clima.
+[island.spec.js](../tests/e2e/island.spec.js) construye el proyecto y lo sirve temporalmente en 4188. Verifica errores de página y consola, ciclo solar, seis climas, pausa, descarga, reinicio, selección, alimento, cámaras, sonido, pantalla completa cuando está disponible, cuatro perfiles, controles académicos y vista móvil. Cuatro casos miden el rendimiento. Los restantes recorridos ejercitan teclado y ratón en la escena real.
 
-## Playwright
+- Recorrido a pie desde G hasta el observatorio, comprobación de wet = 0 y profundidad, mirada al tiburón, estación y regreso por la galería.
+- Desde B, pasarela, timón, salida navegando, parada, atraque, cubierta y desembarque.
+- Carta, mirador, casa, acceso por la gruta y salida opuesta, linterna, entrada al pecio y ascenso por la escotilla.
 
-La configuración compila y sirve el build mediante Vite en 127.0.0.1, puerto 4188. Usa Edge instalado en la ruta estándar de Windows o Chromium de Playwright si esa ruta no existe. Un único trabajador evita competencia entre pruebas gráficas. Cada prueba registra pageerror y console.error y comprueba que la pantalla de carga desaparece.
+Una primera ejecución con la nueva flora detectó una roca a X = 20,65 en la rampa. Se amplió la exclusión y se añadió una regresión con Landmarks e IslandFlora antes de repetir la batería completa. Los puertos se prueban matemáticamente. El recorrido automatizado de la fragata maniobra en el primer puerto y no cubre una travesía completa de puerto a puerto.
 
-| Caso | Evidencia visual y alcance |
-|---|---|
-| Arranque, pausa, hora, meteorología y reinicio | [Panorama](capturas/panorama.png), [entorno](capturas/entorno.png), [amanecer](capturas/amanecer.png), [atardecer](capturas/atardecer.png), [noche](capturas/noche.png) y [tormenta](capturas/tormenta.png). También comprueba el nombre de la descarga PNG. |
-| Inspección, cámaras e interacción | [Corte](capturas/corte.png), [sendero](capturas/sendero.png), [arrecife](capturas/arrecife.png), [reglas Boids](capturas/boids.png), [ficha](capturas/especie.png), [velero](capturas/velero.png) y [cine](capturas/cine.png). Inspecciona el molino, activa comida, selecciona un pez, sigue individuo y grupo, modifica la población, emerge y prueba aceleración y parada. |
-| Calidad y depuración | [Académico](capturas/academico.png) y [pantalla estrecha](capturas/movil.png). Prueba perfiles, ayudas, alternancia de audio y pantalla completa cuando está disponible. |
-| Muestra de rendimiento | [Registro de 120 intervalos](capturas/medicion.json) y [metodología](RENDIMIENTO.md). |
+## Evidencia visual
 
-Las capturas se obtienen del navegador y se revisan visualmente. No se emplea igualdad píxel a píxel porque las olas, el rotor y los peces avanzan en tiempo real. Repetir la suite sustituye las imágenes y el registro. La captura móvil corresponde a una ventana de 390 × 844 en Edge de escritorio. No prueba gestos sobre un teléfono físico. Se verificó la activación de audio en el navegador, sin evaluación auditiva de su mezcla. El bloqueo del puntero y la compatibilidad con navegadores distintos de Edge requieren comprobación manual.
+La carpeta [capturas/v2](capturas/v2/) contiene 33 PNG y cuatro mediciones JSON. Los PNG de V1 siguen en el nivel superior.
 
-## Incidencias resueltas
+- [Archipiélago](capturas/v2/archipielago.png), [isla principal](capturas/v2/panorama.png), [molino](capturas/v2/molino.png), [segunda isla](capturas/v2/segunda-isla.png) y [carta](capturas/v2/mapa.png).
+- [Puerto](capturas/v2/puerto.png), [fragata](capturas/v2/fragata.png), [cubierta](capturas/v2/cubierta.png) y [velero](capturas/v2/velero.png).
+- [Acceso](capturas/v2/entrada-tunel.png), [interior](capturas/v2/interior-tunel.png), [tiburón](capturas/v2/tiburones.png), [salida](capturas/v2/salida-tunel.png) y [estación](capturas/v2/estacion.png).
+- [Arrecife](capturas/v2/arrecife.png), [gruta](capturas/v2/gruta.png), [cueva](capturas/v2/cueva.png), [pecio](capturas/v2/pecio.png), [bodega](capturas/v2/bodega.png) y [corte](capturas/v2/corte.png).
+- [Amanecer](capturas/v2/amanecer.png), [atardecer](capturas/v2/atardecer.png), [noche](capturas/v2/noche.png), [tormenta](capturas/v2/tormenta.png), [panel](capturas/v2/academico.png) y [fuerzas](capturas/v2/boids.png).
 
-La extracción nativa del RAR funcionó sin WinRAR. Para instalar dependencias y probar el navegador fue necesario salir del aislamiento que impedía resolver npm y arrancar Edge. En el primer arranque faltaba pasar la geometría del casco al combinador. La revisión visual reveló algas demasiado altas, una zona de buceo saturada, niebla excesiva y solapamiento de la luna con la interfaz. Se ajustaron tamaños según profundidad, encuadre, niebla y posición lunar. Las pruebas de producción se repitieron después de los cambios.
+Las capturas se revisan visualmente. No hay comparación automática píxel a píxel ni evaluación perceptual de audio. Ver [método y GPU](RENDIMIENTO.md).

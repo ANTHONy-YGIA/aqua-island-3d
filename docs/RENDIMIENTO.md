@@ -1,40 +1,29 @@
-# Rendimiento medido
+# Rendimiento de Ocean Exploration
 
-## Muestra local del 14 de diciembre de 2026
+Playwright usó Brave 159.0.8154.59 en Windows, con un lienzo WebGL2 de 1920 × 1080 píxeles. El adaptador expuesto por WEBGL_debug_renderer_info fue NVIDIA GeForce RTX 3050 Laptop GPU, ANGLE Direct3D 11. El renderer solicita high-performance. Cada medición comprueba el adaptador real independientemente de esa preferencia.
 
-Playwright ejecutó Edge 159.0.4402.55 sin ventana, Windows, ANGLE Direct3D 11. WEBGL_debug_renderer_info identificó **Intel UHD Graphics 0x00009A68** incluso con preferencia de alto rendimiento. La prueba no utilizó la RTX 3050 indicada como objetivo.
+| Escena | Perfil | FPS medios | ms medios | p95 ms | Llamadas | Triángulos |
+|---|---|---:|---:|---:|---:|---:|
+| [Órbita](capturas/v2/medicion-Medio.json) | Medio | 60,01 | 16,664 | 16,8 | 323 | 2 457 510 |
+| [Órbita](capturas/v2/medicion-Alto.json) | Alto | 60,01 | 16,665 | 16,8 | 323 | 2 581 558 |
+| [Buceo](capturas/v2/medicion-Alto-Buceo.json) | Alto | 60,01 | 16,665 | 16,8 | 228 | 2 316 760 |
+| [Observatorio](capturas/v2/medicion-Alto-Túnel.json) | Alto | 60,01 | 16,665 | 16,8 | 80 | 2 132 980 |
 
-| Condición | Valor |
-|---|---|
-| Resolución del búfer | 1920 × 1080 |
-| Perfil y vista | Medio, orbital, soleado, 116 peces |
-| Calentamiento tras seleccionar perfil | 1,8 s |
-| Intervalos requestAnimationFrame | 120 |
-| Media | 31,44 FPS · 31,80 ms por intervalo |
-| Percentil 95 de intervalo | 33,60 ms |
-| Lectura posterior del panel | 121 llamadas · 457 896 triángulos · 64 geometrías · 5 texturas |
+Cada JSON registra 120 intervalos de requestAnimationFrame tras estabilizar la cámara y esperar 1,8 s. Los FPS se obtienen dividiendo 1000 por el intervalo medio. Llamadas y triángulos corresponden a un cuadro del panel tras la muestra, con las pasadas acumuladas por renderer.info. Los contadores de partículas del túnel incluyen las del océano exterior.
 
-Datos originales en [medicion.json](capturas/medicion.json). El promedio se obtiene dividiendo 120 entre el tiempo total en segundos. El panel muestra una media móvil de intervalos y los contadores de un único cuadro. Los intervalos miden cadencia observada por el navegador, no tiempo aislado de GPU. Los contadores varían cuando se reutiliza el reflejo. La medición incluye la simulación y el HUD. El panel de depuración se abrió después de la muestra.
+Son muestras breves a cámara fija, 116 peces y tiempo soleado. La cadencia de presentación ronda 60 Hz. No se pueden inferir FPS máximos, estabilidad térmica, uso de VRAM, rendimiento de Ultra ni mínimos durante todo un recorrido. La compilación inicial de variantes al entrar a otra región puede introducir pausas.
 
-La primera ejecución antes de limitar el detalle sumergido y reutilizar el reflejo registró 25,18 FPS y 1 096 642 triángulos en la lectura posterior. Otras muestras tras esos cambios dieron 28,69 y 29,76 FPS. La variación entre ejecuciones impide atribuir una ganancia exacta a una técnica individual. La meta de 60 FPS a 1080p sigue sin verificarse en la RTX 3050.
+## Presupuestos de config/settings.js
 
-## Perfiles
-
-| Perfil | DPR máximo | Mapa de sombra | Escala lineal del reflejo | Partículas | Segmentos de mar por eje |
+| Perfil | DPR máximo | Sombra | Escala de reflejo | Partículas | Divisiones de agua |
 |---|---:|---:|---:|---:|---:|
-| Bajo | 0,8 | 512 | desactivado | 30 % | 130 |
+| Bajo | 0,8 | 512 | 0 | 30 % | 130 |
 | Medio | 1 | 1024 | 0,35 | 55 % | 200 |
-| Alto | 1,4 | 2048 | 0,5 | 80 % | 288 |
+| Alto | 1,4 | 2048 | 0,50 | 80 % | 288 |
 | Ultra | 2 | 4096 | 0,75 | 100 % | 400 |
 
-Graphics elige Bajo si hay hasta cuatro hilos lógicos o el ancho inicial es menor de 650 px. En otro caso usa Medio por debajo de diez hilos y Alto desde diez. Es una heurística inicial. La adaptación opcional evalúa aproximadamente cada 5,2 s una media exponencial con peso 0,09. Baja un perfil si supera 26 ms y sube si cae por debajo de 15 ms. El usuario puede seleccionar manualmente los cuatro niveles.
+El ajuste adaptativo opcional considera un cambio de un nivel cada 5,2 s con un promedio suavizado del tiempo de cuadro. Baja por encima de 26 ms y sube por debajo de 15 ms. La banda intermedia evita oscilaciones. El usuario conserva el control sobre la población de peces.
 
-## Costes y mitigaciones
+El terreno se descarta por teselas. InstancedMesh agrupa peces, vegetación, arrecifes y estela. Parts fusiona piezas rígidas. Los animales grandes se actualizan cada 1, 3 u 8 cuadros según distancia y los pulpos limitan su animación a proximidad. La capa del arrecife se omite a gran altura en condiciones opacas. El reflejo planar se desactiva bajo la superficie y se omite la composición de inmersión en interiores secos. La escena libera destinos y mapas al desmontarse.
 
-- Instancias de peces, vegetación y arrecife. Los cuerpos rígidos se fusionan por nodo animado. El frustum se aplica a grupos estáticos. Peces, superficie y efectos con posiciones dinámicas tienen descarte conservador desactivado.
-- Nivel de detalle por visibilidad. Se omite el césped a partir de 45 m del origen. Por encima de 10 m de altura, con opacidad de al menos 0,8, se evita dibujar el grupo submarino salvo en alambre o comparación de materiales. La simulación continúa. En el umbral puede apreciarse la aparición del detalle.
-- El agua usa una malla más densa cerca de la isla. Un único mapa direccional cubre su entorno. El reflejo excluye fauna y fondo detallado. En Medio y cámara inmóvil se actualiza en cuadros alternos. Bajo usa color de cielo. La inmersión evita el reflejo y añade un pase a resolución del búfer.
-- Hasta 240 peces, ocho grupos, 48 migas y 90 instancias de estela. Los bancos de partículas reservan 1300 motas, 210 burbujas y 2000 gotas. Se usan rangos de dibujo, índices de vecinos y objetos temporales reutilizados. Las ayudas opcionales añaden trabajo de CPU y GPU.
-- El delta se limita a 120 ms para evitar saltos tras una pestaña inactiva. A cadencias extremadamente bajas transcurre menos tiempo simulado que real.
-
-Para repetir solo la muestra ejecuta `npm run test:e2e -- -g 1080p`. Comprueba el adaptador en el JSON antes de comparar. Para mejorar la fluidez local prueba Bajo o desactiva reflejos y sombras. Queda pendiente un ensayo prolongado en hardware dedicado y medición separada de tiempos de GPU.
+Para repetir, ejecutar `npm run test:e2e -- --grep Muestra`. Guardar los JSON previos si se desea conservar una comparación local.

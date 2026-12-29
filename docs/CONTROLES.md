@@ -1,33 +1,35 @@
-# Controles
+# Guía de exploración
 
-| Entrada | Acción |
+| Teclas o gesto | Acción |
 |---|---|
-| 1 · Orbital | Arrastrar para girar. Rueda o pellizco para zoom. Botón derecho o Mayús y arrastre para desplazar el objetivo. |
-| 2 · A pie | WASD y mirada con arrastre. Sigue el relieve y el tablero del muelle. Al caminar mar adentro se llega al fondo. |
-| 3 · Buceo | Empieza frente al arrecife. WASD sigue la mirada. E sube y Q baja. Es posible salir a la superficie. |
-| 4 · Libre | Conserva la posición actual. WASD, E y Q permiten recorrer aire y agua sin recarga. |
-| 5 · Velero | W acelera y S frena o invierte. A y D cambian rumbo. Espacio detiene. V alterna seguimiento y cubierta. |
-| 6 · Cine | Recorrido interpolado en bucle de 63 segundos de simulación. P lo pausa. |
-| X | Sección de la isla y el arrecife. Arrastra horizontalmente. Selecciona una cámara para salir. |
-| Doble clic | Fijar ratón en los modos 2, 3 y 4 si el navegador lo permite. Esc lo libera. |
-| Mayús izquierda | Acelerar el desplazamiento manual. |
-| Clic | Inspeccionar molino, casas, faro, muelle, velero, pez, tortuga o medusa. En un pez se puede seguir al individuo o al grupo. |
-| F | Soltar comida. Desde superficie cambia a Buceo y la deposita cerca del primer pez. |
-| P | Pausar o reanudar la simulación. Las cámaras manuales y la interfaz siguen disponibles. |
-| H | Ocultar o mostrar la interfaz. Se conserva un botón discreto de regreso. |
-| T | Alternar modo académico. |
-| R | Restablecer ambiente, controles, población, embarcación y vista orbital. |
-| Esc | Cerrar panel y ficha cuando el navegador entrega la tecla a la aplicación. |
+| 1, 2, 3, 4, 5, 6 | Órbita, marcha, buceo, vuelo libre, embarcación seleccionada y cine |
+| Arrastre izquierdo | Girar la órbita o mirar durante la exploración |
+| Arrastre derecho o Mayús y arrastre | Desplazar el centro orbital |
+| Rueda o pellizco | Acercar y alejar la órbita |
+| Doble clic, Esc | Capturar o liberar el ratón en marcha, buceo y vuelo. Esc también cierra la carta y las fichas |
+| W A S D | Avanzar, desplazarse a la izquierda, retroceder y desplazarse a la derecha |
+| E, Q, Mayús | Subir, bajar y acelerar en exploración. En marcha la altura la determina el suelo |
+| M, Z | Carta con destinos y embarcaciones, panorama de ambas islas |
+| G, I | Entrada occidental y salida oriental de la galería |
+| B, K | Muelle del Molino y navegación en Aurora |
+| J | Desde la cubierta, tomar el timón a menos de 2,65 m. Desde el mando de Aurora, volver a pie junto a la rueda |
+| N, V, Espacio | Atracar Aurora, cambiar cámara náutica, detener la embarcación |
+| C, O, L | Gruta, pecio, linterna |
+| F, X | Alimentar peces, mostrar el corte del océano |
+| Clic sobre el modelo | Ficha contextual. Animales compatibles permiten seguimiento. En peces se ofrece seguir el grupo |
+| P, H, T, R | Pausa, interfaz, modo académico, reinicio general |
+| Barra superior | Reloj, clima, audio, descarga del lienzo PNG sin HUD, ocultar y pantalla completa |
 
-## Paneles
+## Orientación
 
-- El reloj y el icono de ajustes abren Entorno. Para fijar una hora desactiva Ciclo de 24 horas. El botón de velocidad superior lo reactiva. Las olas y los seres vivos continúan si solo se congela el ciclo solar.
-- Vida ajusta peces, grupos y velocidad de desplazamiento. Cambiar la población la reconstruye con semilla fija y cancela el seguimiento anterior.
-- Gráficos reúne perfil, adaptación, sombras, reflejo, partículas, cáusticas, volumen y silencio. El audio comienza silenciado. Activa el altavoz tras iniciar la página.
-- Técnico muestra métricas, malla, ejes, cuadrícula, normales, caja, trayectorias, velocidades y las tres contribuciones de Boids. Rojo indica separación, amarillo alineación y azul cohesión. Las velocidades son verdes.
-- La cámara de la barra superior descarga un PNG del render sin el HUD. El último icono solicita pantalla completa.
-- En pantallas táctiles se puede arrastrar, pellizcar, pulsar objetos y mantener botones de dirección. La experiencia completa se diseñó para ratón y teclado. Si un control de formulario tiene el foco, haz clic sobre el mundo antes de usar atajos.
+La carta tiene norte arriba, X crece al este y Z al sur. El triángulo turquesa representa posición y rumbo de cámara, o el barco activo en navegación. El punto naranja sigue a Aurora. Los botones reposicionan la cámara explícitamente. En pantallas pequeñas se mantiene un botón para desplegar la carta y en dispositivos táctiles aparecen teclas de movimiento. Las acciones especializadas se aprovechan mejor con teclado.
 
-## Recorrido recomendado
+## Recorridos continuos
 
-Empieza en Orbital, pulsa X para mostrar el relieve continuo y cambia a 3. Alimenta con F, selecciona un pez y actívale el seguimiento. Cambia a 4 y mantén E para cruzar la superficie. Usa 5 para navegar y prueba un cambio de clima. Termina con 6 y H.
+1. En G, conserva la orientación y pulsa W. La cámara acompaña el eje curvo mientras A y D mantienen libertad lateral. Las líneas luminosas marcan los bordes. El HUD muestra avance horizontal y profundidad respecto al mar. El indicador «Interior submarino seco» confirma que se camina en aire.
+2. Continúa por ambas puertas de la estación. Al salir por el este, gira al sur y sigue el sendero de X ≈ 104 hasta el muelle. El otro embarcadero está en X ≈ 5. La pasarela solo aparece en el puerto ocupado.
+3. En B avanza hacia el barco si está amarrado. Al llegar al eje de la cubierta gira hacia la proa para ver la rueda. La cabina se abre hacia la proa y la escalera lateral sube a su techo. J alterna entre marcha y navegación. En cubierta el movimiento acompaña el balanceo incluso si queda velocidad residual.
+4. W impulsa, S frena y permite retroceder, A y D cambian rumbo, Espacio detiene. Para atracar, acerca el centro de Aurora a menos de 5 m de (12,25) o (111,29), con la proa al sur, desviación inferior a unos 31° y velocidad menor de 2,2 m/s. Pulsa N. Regresa con J, avanza hacia babor por la abertura y baja por la pasarela. R restablece el amarre inicial.
+5. En C sigue las marcas luminosas hasta salir al otro lado. Desde O entra por la abertura de popa. Tras avanzar unos 14 m, sube con E por la escotilla. En la pestaña Vida puedes ajustar la velocidad, el número de peces y los cardúmenes.
+
+La pausa detiene el tiempo simulado. Permite mover la cámara para inspeccionar un instante. El vuelo libre es una cámara de inspección y puede atravesar construcciones. Las colisiones físicas corresponden a la marcha, el buceo y la navegación.

@@ -2,9 +2,9 @@ import * as T from 'three'
 import { group, Parts, mesh } from '../../geometries/kit.js'
 import { ground, pathX } from '../../world/island/height.js'
 import { tau, random } from '../../utils/math.js'
-const wood = '#713b24',
+const wood = '#70432b',
   trim = '#452924',
-  tile = '#c64323',
+  tile = '#9e442f',
   white = '#fff0cf',
   glass = '#244556'
 export class Landmarks {
@@ -15,7 +15,7 @@ export class Landmarks {
     this.mat = mat
     this.mill()
     this.dock()
-    this.cabin(8, 4, -0.46)
+    this.harborHouse()
     this.cabin(-10, 4, 0.61)
     this.beacon(13, -4)
     this.fence()
@@ -84,6 +84,16 @@ export class Landmarks {
         0,
       )
     }
+    for (let j = 0; j < 24; j++) {
+      const a = (tau * j) / 24
+      p.rod(
+        wood,
+        [1.95 * Math.sin(a), 8.29, 1.95 * Math.cos(a)],
+        [0.115 * Math.sin(a), 10.77, 0.115 * Math.cos(a)],
+        0.038,
+        0.017,
+      )
+    }
     p.rod(trim, [0, 10.6, 0], [0, 11.8, 0], 0.065)
     p.box('#fa532a', 1.37, 0.49, 0.045, 0.7, 11.51, 0, 0, 0, 0.08)
     p.box(wood, 1.2, 2, 0.22, 0, 1, 2.1)
@@ -108,6 +118,36 @@ export class Landmarks {
     p.tube(wood, 2.62, 2.56, 0.2, 32, 0, 5.21, 0)
     p.rod(trim, [0, 7.7, 1.3], [0, 7.7, 3.15], 0.27)
     p.finish(g, this.mat.solid)
+    for (let j = 0; j < 36; j++) {
+      const a = (tau * j) / 36
+      p.box(
+        '#ffedce',
+        0.373,
+        0.38,
+        0.12,
+        2.19 * Math.sin(a),
+        0.28,
+        2.19 * Math.cos(a),
+        0,
+        a,
+      )
+    }
+    p.finish(g, this.mat.rock)
+    for (let j = 0; j < 28; j++) {
+      const a = (tau * j) / 28
+      p.box(
+        '#dbaf7e',
+        0.51,
+        0.07,
+        0.86,
+        2.05 * Math.sin(a),
+        5.35,
+        2.05 * Math.cos(a),
+        0,
+        a,
+      )
+    }
+    p.finish(g, this.mat.wood)
     this.porch = new T.PointLight(0xffa654, 0, 10)
     this.porch.position.set(0, 3.12, 3.5)
     g.add(this.porch)
@@ -122,11 +162,84 @@ export class Landmarks {
       p.box('#d56b35', 1, 0.46, 0.03, 0.53, 5.77, 0.03)
       for (let j = 0; j < 10; j++)
         p.box(wood, 1.27, 0.062, 0.1, 0.51, 1.66 + j * 0.498, 0.06)
+      for (let j = 0; j < 3; j++)
+        p.box('#c6a16e', 0.018, 4.33, 0.075, 0.24 + j * 0.25, 3.86, 0.044)
       p.finish(arm, this.mat.solid)
     }
     p.rod(wood, [0, 0, -0.2], [0, 0, 0.3], 0.5, 0.44, 20)
     p.oval('#edab4c', 0.32, 0.32, 0.21, 0, 0, 0.32)
     p.finish(this.rotor, this.mat.solid)
+    for (let j = 0; j < 24; j++) {
+      const a = (tau * j) / 24
+      p.box(
+        '#d6a36b',
+        0.138,
+        0.23,
+        0.23,
+        0.78 * Math.sin(a),
+        0.78 * Math.cos(a),
+        -0.34,
+        0,
+        0,
+        -a,
+      )
+      if (j % 3 === 0)
+        p.rod(
+          '#fbe8b2',
+          [0, 0, -0.34],
+          [0.74 * Math.sin(a), 0.74 * Math.cos(a), -0.34],
+          0.08,
+        )
+    }
+    p.add(new T.TorusGeometry(0.72, 0.094, 8, 40), '#efd7af', 0, 0, -0.34)
+    p.finish(this.rotor, this.mat.wood)
+  }
+  harborHouse() {
+    const g = group(this.scene, 8, 1.97, 6.7),
+      p = new Parts()
+    g.userData = {
+      name: 'Casa del piloto',
+      info: 'Una puerta abierta al muelle permite entrar desde la playa.',
+    }
+    p.box('#f6d4a4', 4, 0.45, 3, 0, -0.225, 0)
+    p.box(white, 4, 2.75, 0.14, 0, 1.38, -1.5)
+    for (const k of [-1, 1]) {
+      p.box(white, 0.14, 2.75, 3, k * 1.93, 1.38, 0)
+      p.box(white, 1.31, 2.75, 0.14, k * 1.345, 1.38, 1.5)
+      p.box('#dabc90', 0.15, 2.7, 0.18, k * 0.7, 1.35, 1.5)
+      for (let j = 0; j < 3; j++)
+        p.box('#e6c9a7', 0.11, 2.66, 0.11, k * 1.99, 1.33, j * 1.48 - 1.48)
+      p.box('#e5ba8a', 0.9, 1.12, 0.23, k * 1.36, 1.42, 1.5)
+      p.box('#e5ba8a', 3.1, 0.18, 3.9, k * 1.16, 3.25, 0, 0, 0, -k * 0.51)
+    }
+    p.box('#fff3cd', 4, 0.18, 3, 0, 2.69, 0)
+    p.box('#eaca9f', 1.6, 0.78, 0.69, -0.83, 0.39, -1)
+    p.add(
+      new T.CylinderGeometry(2.29, 2.29, 3, 3)
+        .rotateX(Math.PI / 2)
+        .scale(1, 0.41, 1),
+      '#f4debd',
+      0,
+      2.95,
+      0,
+    )
+    p.finish(g, this.mat.wood)
+    for (const k of [-1, 1]) {
+      p.box(tile, 2.85, 0.13, 3.95, k * 1.16, 3.39, 0, 0, 0, -k * 0.51)
+      mesh(
+        g,
+        new T.BoxGeometry(0.74, 0.93, 0.21),
+        this.mat.lamp,
+        k * 1.36,
+        1.42,
+        1.548,
+      )
+      p.box(trim, 0.059, 0.94, 0.12, k * 1.36, 1.43, 1.62)
+      p.box(trim, 0.79, 0.064, 0.12, k * 1.36, 1.43, 1.62)
+    }
+    p.box(trim, 0.5, 1.57, 0.48, 0.86, 3.7, -0.61)
+    p.finish(g, this.mat.solid)
+    mesh(g, new T.SphereGeometry(0.16), this.mat.lamp, 0, 2.44, 0)
   }
   cabin(x, z, a) {
     const g = this.base(
@@ -206,6 +319,9 @@ export class Landmarks {
       )
     p.tube(tile, 0.04, 1.05, 0.99, 24, 0, 8.66, 0)
     p.finish(g, this.mat.solid)
+    this.dockLight = new T.PointLight(0xffb26a, 0, 10)
+    this.dockLight.position.set(5, 3.1, 20.9)
+    this.scene.add(this.dockLight)
     this.light = new T.PointLight(0xffaa44, 0, 18)
     g.add(this.light)
     this.light.position.set(0, 7.62, 0.9)
@@ -259,7 +375,7 @@ export class Landmarks {
       )
       p.tube(trim, 0.05, 0.19, 0.15, 8, x, 1.99, 22)
     }
-    p.finish(g, this.mat.solid)
+    p.finish(g, this.mat.wood)
   }
   fence() {
     const p = new Parts()
@@ -280,8 +396,9 @@ export class Landmarks {
   }
   update(e, dt) {
     this.rotor.rotation.z -= e.wind * dt * 0.9
-    this.porch.intensity = (1 - e.day) * 14
-    this.light.intensity = (1 - e.day) * 36
+    this.porch.intensity = (1 - e.day) * 23
+    this.dockLight.intensity = (1 - e.day) * 31
+    this.light.intensity = (1 - e.day) * 56
     this.birds.forEach((b, i) => {
       const a = e.time * 0.119 + i * 2.33,
         r = 15 + i

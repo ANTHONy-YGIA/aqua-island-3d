@@ -6,8 +6,8 @@ void main(){
  float h=max(v.y,0.);
  float sunset=1.-smoothstep(.0,.28,abs(sun.y));
  float d=dot(v,sun),m=dot(v,moon);
- vec3 zenith=mix(vec3(.003,.009,.055),vec3(.016,.295,.76),day);
- vec3 c=mix(horizon,zenith,1.-exp(-5.4*h));
+ vec3 zenith=mix(vec3(.003,.009,.055),vec3(.029,.24,.57),day);
+ vec3 c=mix(horizon,zenith,1.-exp(-3.6*h));
  vec2 q=v.xz/(h+.075)*1.14+vec2(time*.014,0.);
  float n=fbm(q);
  float clouds=smoothstep(.615-.4*cloud,.73-.39*cloud,n)*smoothstep(.005,.095,h);

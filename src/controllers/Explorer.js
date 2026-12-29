@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { Collision, walkHeight } from '../physics/Collision.js'
+import { spots } from '../config/places.js'
+import { cinema } from './Tour.js'
 import { V } from '../geometries/kit.js'
 import { ground } from '../world/island/height.js'
 import { clamp, ease } from '../utils/math.js'
@@ -8,29 +11,16 @@ const dest = V(),
   dir = V(),
   up = V(0, 1, 0),
   goal = new T.Object3D()
-const tour = new T.CatmullRomCurve3(
-  [
-    V(18, 14, 48),
-    V(-21, 12, 30),
-    V(-10, 13, 13),
-    V(4, 11, 11),
-    V(20, 7, 18),
-    V(13, 2, 31),
-    V(2, -3, 32),
-    V(-4, -4.6, 27),
-    V(-14, -2, 27),
-    V(-29, 5, 25),
-  ],
-  true,
-)
 export class Explorer {
+  collision = new Collision()
+  aboard = false
   camera = new T.PerspectiveCamera(45, 1, 0.055, 420)
   mode = 'Orbital'
   focus = V(0, 4.5, 0)
   free = V()
-  yaw = 0.13
-  pitch = 0.215
-  radius = 54
+  yaw = -0.36
+  pitch = 0.29
+  radius = 73
   blend = 1
   timer = 0
   constructor(world, keys) {
@@ -38,7 +28,25 @@ export class Explorer {
     this.keys = keys
     this.update(0, 0)
   }
+  visit(key) {
+    const [x, y, z, yaw, pitch] = spots[key]
+    this.switch(y < 0 ? 'Buceo' : 'A pie')
+    this.free.set(x, y < 0 ? y : walkHeight(x, z) + 1.65, z)
+    this.yaw = yaw
+    this.pitch = pitch
+  }
+  board() {
+    const ship = this.world.fleet.ship
+    this.switch('A pie')
+    this.aboard = true
+    this.collision.deck = V(0.86, 3.69, -3.65)
+    this.free.copy(ship.root.localToWorld(this.collision.deck.clone()))
+    this.yaw = ship.yaw + Math.PI
+    this.pitch = -0.093
+  }
   switch(mode, fish = null) {
+    this.aboard = false
+    this.collision.deck = null
     const c = this.camera
     this.startFov = c.fov
     this.start = c.position.clone()
@@ -48,17 +56,17 @@ export class Explorer {
     this.fish = fish
     this.timer = 0
     this.deck = false
-    document.exitPointerLock?.()
+    globalThis.document?.exitPointerLock?.()
     if (mode === 'Orbital') {
       this.focus.set(0, 4.5, 0)
-      this.yaw = 0.13
-      this.pitch = 0.215
-      this.radius = 54
+      this.yaw = -0.36
+      this.pitch = 0.29
+      this.radius = 73
     }
     if (mode === 'A pie') {
-      this.free.set(3.7, 3, 10.4)
+      this.free.set(3.7, walkHeight(3.7, 10.4) + 1.65, 10.4)
       this.yaw = 0.53
-      this.pitch = 0.46
+      this.pitch = 0.27
     }
     if (mode === 'Buceo') {
       this.free.set(7, -4.36, 34)
@@ -81,7 +89,7 @@ export class Explorer {
           -x * this.radius * 0.001,
         )
         this.focus.y += y * this.radius * 0.001
-        this.focus.clampLength(0, 42)
+        this.focus.clampLength(0, 144)
       } else {
         this.yaw -= x * 0.006
         this.pitch = clamp(this.pitch + y * 0.006, -0.39, 1.49)
@@ -93,10 +101,10 @@ export class Explorer {
   }
   zoom(y) {
     if (this.mode === 'Orbital')
-      this.radius = clamp(this.radius * Math.exp(0.001 * y), 5, 100)
+      this.radius = clamp(this.radius * Math.exp(0.001 * y), 5, 190)
   }
   move(dt) {
-    const { s, land } = this.world,
+    const { s } = this.world,
       p = this.free,
       k = this.keys
     const stride = dt * s.speed * (k.has('ShiftLeft') ? 2.1 : 1)
@@ -117,20 +125,7 @@ export class Explorer {
     }
     dest.addScaledVector(look, stride * (k.has('KeyW') - k.has('KeyS')))
     if (!walk) dest.y += stride * (k.has('KeyE') - k.has('KeyQ'))
-    const floor = ground(dest.x, dest.z)
-    const hit = land.obstacles.some(
-      (o) => (dest.x - o.x) ** 2 + (dest.z - o.z) ** 2 < o.r * o.r,
-    )
-    if (!walk || !hit) p.copy(dest)
-    p.x = clamp(p.x, -85, 85)
-    p.z = clamp(p.z, -85, 85)
-    if (walk) {
-      const pier =
-        Math.abs(p.x - 5) < (p.z > 19.6 ? 2.6 : 1.29) &&
-        p.z > 10.3 &&
-        p.z < 22.2
-      p.y = Math.max(ground(p.x, p.z) + 1.65, pier ? 2.65 : -30)
-    } else p.y = clamp(p.y, floor + 0.54, 80)
+    this.collision.resolve(this, p, dest, walk, dt)
     dest.copy(p)
     look.copy(p).add(dir)
   }
@@ -152,9 +147,11 @@ export class Explorer {
         dest.copy(look).add(dir.set(0, 0.76, 6))
       } else {
         look.copy(f.p)
-        dest.copy(look).addScaledVector(dir.copy(f.v).normalize(), -3.2)
+        dest
+          .copy(look)
+          .addScaledVector(dir.copy(f.v).normalize(), f.animal ? -7.3 : -3.2)
         dest.y += 0.83
-        dest.addScaledVector(right.crossVectors(dir, up), 1.3)
+        dest.addScaledVector(right.crossVectors(dir, up), f.animal ? 4 : 1.3)
       }
       if (this.blend === 1) dest.lerp(cam.position, Math.exp(-4 * dt))
     } else if (this.mode === 'Orbital') {
@@ -167,25 +164,27 @@ export class Explorer {
       const a = fleet.yaw,
         p = fleet.boat.position
       dir.set(Math.sin(a), 0, Math.cos(a))
-      dest.copy(p).addScaledVector(dir, this.deck ? 1.24 : -11.8)
-      dest.y += this.deck ? 1.52 : 5.5
-      if (!this.deck) dest.addScaledVector(right.crossVectors(dir, up), 4.4)
+      dest
+        .copy(p)
+        .addScaledVector(
+          dir,
+          this.deck ? (fleet.large ? 7.2 : 1.24) : fleet.large ? -12 : -11.8,
+        )
+      dest.y += this.deck ? (fleet.large ? 3.7 : 1.52) : fleet.large ? 14 : 5.5
+      if (!this.deck)
+        dest.addScaledVector(
+          right.crossVectors(dir, up),
+          fleet.large ? -33 : 4.4,
+        )
       if (this.blend === 1) dest.lerp(cam.position, Math.exp(-6 * dt))
       look.copy(p).addScaledVector(dir, this.deck ? 11 : 1.35)
-      look.y += 1.87
+      look.y += fleet.large ? (this.deck ? 3.36 : 6.4) : 1.87
     } else if (this.mode === 'Corte') {
       dest.set(1.5, 0, 42)
       look.copy(dest).add(dir.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)))
     } else if (this.mode === 'Cine') {
       const t = (this.timer / 63) % 1
-      tour.getPointAt(t, dest)
-      look
-        .set(-3, 8, 1)
-        .lerp(
-          dir.set(0, -3.9, 24),
-          T.MathUtils.smoothstep(t, 0.39, 0.61) *
-            (1 - T.MathUtils.smoothstep(t, 0.78, 0.97)),
-        )
+      cinema(t, dest, look)
     } else this.move(dt)
     dest.y = Math.max(dest.y, ground(dest.x, dest.z) + 0.45)
     goal.position.copy(dest)
@@ -210,7 +209,11 @@ export class Explorer {
     }
     const angle = T.MathUtils.lerp(
       this.startFov ?? 45,
-      this.mode === 'Corte' ? 65 : 45,
+      this.mode === 'Corte'
+        ? 65
+        : this.mode === 'A pie' || this.mode === 'Buceo'
+          ? 68
+          : 45,
       ease(this.blend),
     )
     if (cam.fov !== angle) {

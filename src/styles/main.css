@@ -1,3 +1,105 @@
+#region {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  font-size: 10px;
+  margin-bottom: 3px;
+  color: #befff5;
+}
+#chart {
+  position: absolute;
+  right: 28px;
+  bottom: 30px;
+  padding: 5px;
+  width: 162px;
+  pointer-events: auto;
+}
+#map {
+  display: block;
+  width: 100%;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+#map canvas {
+  display: block;
+  width: 100%;
+}
+#map span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 4px;
+  font-size: 11px;
+  background: #062536ce;
+}
+#destinations {
+  display: none;
+}
+#chart.expanded {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(94vw, 526px);
+  max-height: 90dvh;
+  overflow: auto;
+  z-index: 4;
+  padding: 12px;
+}
+.expanded #destinations {
+  display: block;
+}
+#chart.expanded #map canvas {
+  max-height: 40dvh;
+  object-fit: contain;
+}
+#destinations h2 {
+  font-size: 16px;
+  margin: 12px 4px;
+}
+#destinations div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+#destinations button {
+  background: #c6fff514;
+  justify-content: start;
+  font-size: 13px;
+  padding: 7px;
+}
+#destinations button:hover {
+  background: #c6fff532;
+}
+#destinations b {
+  color: var(--mint);
+}
+#stats {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px), (max-height: 580px) {
+  #chart:not(.expanded) {
+    width: auto;
+    bottom: auto;
+    top: 84px;
+    right: 14px;
+  }
+  #chart:not(.expanded) #map canvas {
+    display: none;
+  }
+  #chart:not(.expanded) #map span {
+    position: static;
+    display: block;
+    background: none;
+  }
+}
+@media (max-width: 600px) {
+  #chart:not(.expanded) {
+    top: 129px;
+  }
+}
 * {
   box-sizing: border-box;
 }

@@ -1,182 +1,228 @@
-# Arquitectura
+# Arquitectura de Ocean Exploration
 
-## Límites e invariantes
+Las rutas se entienden desde src/. Toda la aplicación comparte un único WebGLRenderer, una Scene y una cámara principal. La cámara especular de Ocean se limita a una pasada auxiliar. El HUD se dibuja en DOM y la carta usa un lienzo 2D independiente del render 3D.
 
-Todo el mundo vive en una única instancia de THREE.Scene, con Y positivo hacia arriba, un metro por unidad y el mar en reposo en Y = 0. Los hijos del fondo marino pertenecen a un Group en esa misma escena. Solo hay una cámara de observación, más la auxiliar del reflejo. El pase final de inmersión transforma la imagen ya dibujada con un cuadrilátero de pantalla completa.
-
-El punto de entrada crea Application y pinta el progreso entre tareas reales de arranque. Los porcentajes corresponden a hitos ponderados, no a bytes. No se bloquea el hilo con un segundo reloj para el agua o los peces.
-
-## Arquitectura general
+## 1. Vista general
 
 ```mermaid
 flowchart LR
-  Usuario --> Input
-  Usuario --> Hud
-  Input --> Bus
-  Hud --> Bus
-  Bus --> Application
+  main --> Application
+  Application --> Graphics
+  Graphics --> Scene
   Application --> World
-  Application --> Explorer
-  Application --> Debug
-  Application --> Ambience
   World --> Scene
-  Scene --> Graphics
-  Explorer --> Graphics
-  Graphics --> Canvas
+  Application --> Explorer
+  Application --> Hud
+  Application --> Ambience
+  Application --> Debug
+  Input --> Bus --> Application
+  Hud --> Bus
 ```
 
-## Componentes
+[Application](../src/core/Application.js) crea ajustes, ciclo de vida y bus. [World](../src/core/World.js) recibe la escena y los ajustes. El simulador no conecta servicios externos ni mantiene varios mundos por modo de cámara.
+
+## 2. Componentes del archipiélago
 
 ```mermaid
 flowchart TD
-  World --> Environment
-  World --> Sky
-  World --> Ocean
-  World --> Landmarks
-  World --> Terrain
-  World --> IslandFlora
-  World --> Fleet
-  World --> Reef
-  World --> School
-  World --> Particles
-  Environment --> Waves
-  School --> SpatialGrid
-  Reef --> Rocks
-  Rocks --> School
-  Waves --> Fleet
-  Waves --> Ocean
+  World --> Environment --> Waves
+  World --> Surface --> Textures
+  World --> Tierra[Terrain, IslandFlora, Landmarks y Station]
+  World --> Tunnel
+  World --> Mar[Ocean, Sky y Particles]
+  World --> Fleet --> Frigate
+  World --> reefLayer
+  reefLayer --> Fondo[Reef y Discoveries]
+  reefLayer --> Fauna[School, Pelagic y Benthos]
 ```
 
-## Dependencias de código
+En tierra, height.js proporciona una superficie común para las dos islas y seis islotes. Las teselas de 32 m permiten descarte por frustum. Los anillos montañosos de Sky solo completan el horizonte lejano. La galería se construye en coordenadas mundiales. La estación, los miradores y la cabina tienen marcos locales.
+
+## 3. Dependencias geométricas
 
 ```mermaid
 flowchart LR
- main --> core
- core --> controllers
- core --> ui
- core --> audio
- core --> systems
- core --> world
- core --> entities
- core --> effects
- world --> shaders
- entities --> geometries
- entities --> height
- controllers --> height
- materials --> shaders
- systems --> config
- systems --> utils
- ui --> config
+  Terrain --> height
+  IslandFlora --> height
+  height --> regions
+  height --> places
+  regions --> Environment
+  Tunnel --> regions
+  Collision --> regions
+  Collision --> height
+  Collision --> Frigate
+  Frigate --> places
+  Frigate --> height
+  Chart --> height
+  Tour --> regions
 ```
 
-El fichero core/World.js compone los generadores de world/ con las entidades. Los sistemas sin estado son funciones de sus propios módulos. Por ejemplo, height.js es un servicio matemático de consulta sin necesidad de construir un objeto por colisión. La navegación de barcos queda en Fleet y la resolución de posición de cámara en Explorer. Ambos leen el mismo relieve.
+El eje y las secciones nacen en [regions.js](../src/physics/regions.js). Las funciones se comparten con suelo, barrido, rutas y colisión. Las máscaras de agua y partículas en GLSL aproximan estas ecuaciones. Cambiar la sección exige revisar ambas máscaras.
 
-## Clases principales
+## 4. Clases principales
 
 ```mermaid
 classDiagram
- class Application {
-   start(load)
-   action(a)
-   frame(now)
-   dispose()
- }
- class Graphics {
-   resize(world,camera)
-   draw(world,camera)
-   capture()
-   dispose()
- }
- class World {
-   init(load)
-   update(dt,real,explorer,ratio)
- }
- class Explorer {
-   switch(mode,fish)
-   update(dt,sim)
- }
- class Environment {
-   update(dt)
-   reset()
- }
- class Waves {
-   sample(x,z,normal)
- }
- class School {
-   populate()
-   step(dt,camera,t)
-   draw()
- }
- Application *-- Graphics
- Application *-- World
- Application *-- Explorer
- World *-- School
- World *-- Environment
- Environment *-- Waves
- Explorer --> World
+  class Application {
+    start(load)
+    action(a)
+    frame(now)
+    dispose()
+  }
+  class World {
+    init(load)
+    update(dt, real, explorer, ratio)
+  }
+  class Explorer {
+    visit(key)
+    board()
+    move(dt)
+    update(dt, sim)
+  }
+  class Collision {
+    deck
+    resolve(ex, p, next, walk, dt)
+  }
+  class Graphics {
+    resize(world, camera)
+    draw(world, camera)
+    capture()
+  }
+  class Frigate {
+    points
+    port
+    dock()
+    update(e, dt, keys)
+  }
+  Application *-- Graphics
+  Application *-- World
+  Application *-- Explorer
+  Explorer *-- Collision
+  Explorer --> World
+  World *-- Fleet
+  Fleet *-- Frigate
+  World *-- Environment
+  Environment *-- Waves
 ```
 
-## Inicialización
+## 5. Ciclo por fotograma
 
 ```mermaid
 sequenceDiagram
- participant M as main
- participant A as Application
- participant W as World
- participant G as Graphics
- M->>A: start
- A->>G: crear renderer y escena
- A->>W: init
- W->>M: batimetría lista
- W->>M: costa y barcos listos
- W->>M: arrecife y fauna listos
- A->>A: entrada, HUD y depuración
- A->>G: resize y primer render
- A->>M: ocultar carga
+  participant A as Application
+  participant W as World
+  participant E as Explorer
+  participant G as Graphics
+  participant H as Hud
+  A->>W: update con tiempo simulado y tiempo de cámara
+  W->>W: ambiente, materiales, edificios, flota y fauna
+  loop acumulador de 1/45 s
+    W->>W: School.step
+  end
+  W->>E: update y resolución de movimiento
+  W->>W: región, cielo, linterna, partículas y visibilidad
+  A->>A: Ambience y Debug
+  A->>G: draw
+  opt reflejo visible
+    G->>G: cámara espejo y recorte
+  end
+  G->>G: escena directa o buffer y composición
+  A->>H: posición, hora, mapa y métricas
+  A->>A: evaluar adaptación y solicitar siguiente cuadro
 ```
 
-## Ciclo de renderizado
+El incremento se limita a 120 ms. Pausar entrega cero a la simulación y mantiene interacción de cámara. Los animales no registran bucles propios.
+
+## 6. Comunicación
+
+```mermaid
+flowchart LR
+  Input -->|key, drag, zoom, pick| Bus
+  Hud -->|setting, mode, action| Bus
+  Bus --> Application
+  Application -->|pick| Interaction
+  Interaction -->|objeto y posible instanceId| Debug
+  Application -->|ficha| Hud
+  Application -->|cambio de perfil| Graphics
+  World -->|región común| Ambience
+  World -->|profundidad y humedad| Graphics
+```
+
+Los eventos de EventTarget coordinan acciones discretas. Estado de simulación y posiciones se consultan directamente durante el cuadro. Interaction conserva referencias a objetos seleccionables y resuelve peces por instancia.
+
+## 7. Regiones ambientales
 
 ```mermaid
 flowchart TD
- RAF[requestAnimationFrame] --> Delta[Limitar delta y aplicar pausa]
- Delta --> Env[Clima, viento y fases]
- Env --> Anim[Molino, aves, barcos y fauna]
- Anim --> Fixed{Acumulador mayor o igual a 1/45 s}
- Fixed -->|Sí| Step[Paso de Boids]
- Step --> Fixed
- Fixed -->|No| Cam[Control de cámara e inmersión]
- Cam --> Effects[Luz, partículas, audio y ayudas]
- Effects --> Mirror[Reflejo si procede]
- Mirror --> Render[Escena en canvas o textura]
- Render --> Post[Composición si hay buceo o corte]
- Post --> Stats[HUD y calidad adaptativa]
- Stats --> RAF
+  P[Posición y altura Gerstner] --> C{Corte o cubierta}
+  C -->|sí| D[Región especial seca]
+  C -->|no| T{Dentro del barrido}
+  T -->|sí| A[Interior seco según cota]
+  T -->|no| H{Casa o estación}
+  H -->|sí| I[Interior seco]
+  H -->|no| W{Inmersión mayor que 0.5}
+  W -->|sí| M[Cueva, pecio u océano abierto]
+  W -->|no| L[Exterior terrestre o marítimo]
 ```
 
-## Comunicación entre sistemas
+El estado continuo wet mezcla en la superficie. La profundidad se conserva dentro del túnel. Su material interior excluye la niebla, mientras el exterior sigue atenuándose. Ver [shaders](SHADERS.md).
+
+## 8. Océano
 
 ```mermaid
-sequenceDiagram
- participant H as Hud
- participant B as Bus
- participant A as Application
- participant W as World
- participant S as School
- H->>B: setting con clave fish
- B->>A: notificar cambio
- A->>A: cancelar seguimiento previo
- A->>S: populate
- A->>W: update
- W->>S: step y draw
- A->>H: actualizar estadísticas
+flowchart LR
+  Ajustes --> Environment --> Waves
+  Waves -->|bands y chop| Vertex[water.vert.glsl]
+  Vertex --> Fragment[water.frag.glsl]
+  Terrain -->|batimetría| Fragment
+  Ocean -->|reflejo planar| Fragment
+  Waves -->|sample| Casco[floatShip y floatBoat]
+  Waves -->|sample| region
+  Waves -->|sample| Estela
 ```
 
-## Decisiones y responsabilidad sobre recursos
+## 9. Animación y conducta
 
-- Composición de objetos. Los nodos de transformación representan piezas físicas. Los datos de cada pez se mantienen fuera del árbol para poder usar instancias.
-- Inyección por constructor. Application pasa la escena a World y las teclas a Explorer. Los materiales y el modelo ambiental se comparten explícitamente.
-- Observador local con EventTarget. El bus lleva intenciones de entrada y cambios de estado. El bucle llama directamente a las actualizaciones en orden conocido.
-- Graphics agrupa la propiedad de escena, renderer, render target de inmersión, resolución y selección de perfil. Ocean conserva la textura de batimetría y el destino del reflejo. Esto evita clases de gestión vacías.
-- Los listeners usan AbortController. Al salir sin caché de navegación o al sustituir el módulo se cancela el cuadro pendiente, se cierra Web Audio y se liberan geometrías, materiales, instancias, sombras, texturas y destinos. Los recursos compartidos se deduplican con Set.
-- Añadir una especie requiere ampliar la tabla de School, definir su geometría y verificar tamaño, velocidad y cantidad máxima. Nuevos climas se expresan por nubosidad, niebla, viento y precipitación en config/settings.js.
+```mermaid
+flowchart LR
+  Pelagic -->|predators| School
+  School --> SpatialGrid --> flock
+  flock --> steer
+  Alimento --> steer
+  Obstáculos --> steer
+  steer --> constrain --> InstancedMesh
+  Benthos --> AnimationMixer --> SkinnedMesh
+  Surface -->|vértices| Aletas
+```
+
+## 10. Navegación y colisiones
+
+```mermaid
+flowchart TD
+  Explorer --> Collision
+  Collision --> Marcha[walkHeight, puertas, obstáculos y túnel]
+  Collision --> Buceo[diveBlocked y fondo]
+  Marcha -->|pasarela con amarre| Cubierta[deckHeight local]
+  Cubierta -->|localToWorld| Cámara
+  Cubierta -->|J junto al timón| Fleet
+  Fleet --> Frigate --> canSail
+  Frigate --> floatShip --> Cubierta
+  Frigate -->|N| dock
+  dock -->|amarre válido| Marcha
+```
+
+## 11. Gestión de recursos
+
+```mermaid
+flowchart LR
+  Textures -->|Promise.all| Surface
+  Parts -->|mergeGeometries| Mesh
+  Repetición --> InstancedMesh
+  Graphics -->|resize| Buffer[RenderTarget de composición]
+  Ocean -->|resize| Mirror[RenderTarget de reflejo]
+  Application -->|dispose| AbortController
+  Application -->|dispose| Recursos[Texturas, esqueletos, audio y destinos]
+  Graphics -->|dispose| Escena[Geometrías y materiales compartidos]
+```
+
+La primera carga espera los doce mapas. Cambiar de perfil renueva la geometría del agua y ajusta los destinos. El reinicio reajusta los sistemas dentro de la escena. La destrucción cancela el cuadro, elimina escuchas y libera recursos GPU explícitos.

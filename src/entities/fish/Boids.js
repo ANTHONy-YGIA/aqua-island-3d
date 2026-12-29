@@ -1,6 +1,19 @@
 import { V } from '../../geometries/kit.js'
 import { ground } from '../../world/island/height.js'
 import { clamp } from '../../utils/math.js'
+import { inTube, roofAt, tunnelZ, widthAt } from '../../physics/regions.js'
+export function avoidPredators(p, predators = [], out = V()) {
+  out.set(0, 0, 0)
+  for (const shark of predators) {
+    const dist = p.distanceTo(shark.p)
+    if (dist < 6.2)
+      out.addScaledVector(
+        diff.subVectors(p, shark.p).normalize(),
+        8.2 * (1 - dist / 6.2),
+      )
+  }
+  return out
+}
 const cell = 3.6,
   idx = (x, y, z) => x + 256 * y + 65536 * z
 export class SpatialGrid {
@@ -63,6 +76,17 @@ export function flock(f, near, out) {
   return out
 }
 export function constrain(p, v) {
+  if (inTube(p, 0.64)) {
+    const center = tunnelZ(p.x),
+      side = Math.sign(p.z - center) || 1
+    if (p.y > roofAt(p.x, center) - 1.24) {
+      p.y = roofAt(p.x, center) + 0.71
+      v.y = Math.abs(v.y)
+    } else {
+      p.z = center + side * (widthAt(p.x) + 0.73)
+      v.z = Math.abs(v.z) * side
+    }
+  }
   let y = ground(p.x, p.z)
   if (y > -1.6) {
     const normal = diff
@@ -82,9 +106,24 @@ export function constrain(p, v) {
 }
 const tmp = [],
   goal = V()
-export function steer(f, grid, obstacles, cam, food, t) {
+export function steer(
+  f,
+  grid,
+  obstacles,
+  cam,
+  food,
+  t,
+  predators = [],
+  schooling = true,
+) {
   const { p, v, home, force } = f
-  flock(f, grid.near(p, tmp), force)
+  if (schooling) flock(f, grid.near(p, tmp), force)
+  else {
+    force.set(0, 0, 0)
+    f.rules?.forEach((v) => v.setScalar(0))
+  }
+  force.add(avoidPredators(p, predators, f.escape))
+  if (inTube(p, 1.7)) force.z += Math.sign(p.z - tunnelZ(p.x)) * 3.2
   const a = 0.32 * t + f.school * 2
   goal
     .copy(home)

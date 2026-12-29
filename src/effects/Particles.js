@@ -21,6 +21,9 @@ export class Particles {
      vec4 eye=modelViewMatrix*vec4(p,1.);
      gl_PointSize=clamp((14.+kind*59.)/max(.1,-eye.z),1.,21.);
      gl_Position=projectionMatrix*eye;
+     vec3 w=(modelMatrix*vec4(p,1.)).xyz;
+     float center=2.+4.3*pow(max(0.,sin(3.14159265*clamp((w.x-30.)/40.,0.,1.))),2.);
+     if((kind<1.5&&w.y>-.18)||(kind>1.5&&w.y<0.)||(w.x>13.7&&w.x<86.3&&abs(w.z-center)<3.6&&w.y<5.8))gl_Position=vec4(2.,2.,2.,1.);
     }`,
         fragmentShader: `uniform float kind,power; void main(){
      vec2 p=gl_PointCoord-.5;
@@ -38,10 +41,17 @@ export class Particles {
       return obj
     })
   }
-  update(e, cam, wet, ratio) {
+  update(e, cam, wet, ratio, region) {
     this.count = 0
     this.clouds.forEach((o, k) => {
-      const a = k === 2 ? e.rain * (1 - wet) : wet
+      const a =
+        k === 2
+          ? region.dry
+            ? 0
+            : e.rain * (1 - wet)
+          : region.tunnel
+            ? 0.85
+            : wet
       o.visible = e.s.particles && a > 0.01
       if (!o.visible) return
       o.position.copy(cam.position)

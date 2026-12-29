@@ -1,26 +1,32 @@
-# Shaders y pasos de renderizado
+# Pipeline y shaders GLSL
 
-Vite importa los archivos GLSL con el sufijo ?raw. Three.js aporta matrices, atributos, funciones de conversión y las declaraciones de su pipeline. Las extensiones de MeshLambertMaterial conservan luces y sombras y se distinguen por customProgramCacheKey.
+## Materiales y luz
 
-| Fuente | Entradas principales | Resultado |
-|---|---|---|
-| src/shaders/noise.glsl | Coordenadas 2D | Hash, ruido interpolado y cinco octavas con rotación y escala. Se concatena con cielo y mar. |
-| sky.frag.glsl y Sky.js | Dirección, sol, luna, hora, nubosidad, horizonte y destello | Gradiente vertical, discos celestes, halos, campo de estrellas por celdas esféricas y nubes animadas. |
-| water.vert.glsl | bands[3], mirrorVP y posición | Suma de alturas, derivadas XZ, posición de clip y coordenada proyectiva del reflejo. |
-| water.frag.glsl | Normal, batimetría, reflejo, tinte, viento, atmósfera y cámara | Rugosidad fina, color por profundidad, transparencia, reflejo, brillo y espuma costera y de crestas. |
-| caustic.glsl y Surface.js | Posición mundial, tiempo, luz y orientación del viento | Ondulaciones de arena, red luminosa animada sobre geometría sumergida y absorción por canal. |
-| Surface.js, etapa de vértices | Posición local, matriz de instancia y gl_InstanceID | Flexión de frondas y algas, nado con amplitud creciente hacia la cola y fases individuales. |
-| Particles.js | Coordenadas sembradas, tiempo, tipo e intensidad | Reciclaje vertical y tamaño en perspectiva. gl_PointCoord define círculos, anillos y trazos de lluvia. |
-| dive.frag.glsl y Graphics.js | Textura de color, grado de inmersión, profundidad, luz y tiempo | Distorsión de UV, absorción RGB, haces, viñeta y línea de agua del modo de corte. |
+Three.js trabaja en espacio lineal. [Textures](../src/assets/Textures.js) marca el color difuso como sRGB y deja los datos de normales y ARM sin conversión de color. Hay repetición de UV y anisotropía solicitada de 4. La exposición se aplica mediante ACES Filmic en el render final. La luz direccional cambia de posición y color con el sol o la luna y recibe ayuda de una luz hemisférica. El faro, el molino, los paneles, las lámparas de los muelles y los vanos complementan el ciclo. La linterna es un SpotLight orientado por la cámara.
 
-## Recorrido de un píxel de agua
+[Surface](../src/materials/Surface.js) amplía MeshStandardMaterial mediante onBeforeCompile. La clave de programa diferencia variantes. Las piezas fusionadas usan UV proyectadas según el eje dominante de la cara. Madera y roca leen el difuso, la normal OpenGL y la rugosidad y oclusión del ARM. En terreno, [ground.js](../src/materials/ground.js) mezcla tres juegos de mapas a dos escalas, pondera arena, camino, roca y vegetación, modula el albedo por oclusión y limita la rugosidad. [ground.glsl](../src/shaders/ground.glsl) reconstruye un marco tangente con derivadas de posición y UV.
 
-1. El vértice calcula la suma de tres ondas. El fragmento normaliza la pendiente interpolada y agrega una perturbación multiescala. Se invierte la normal al ver la cara posterior.
-2. La máscara del lecho indica cuán cerca está la arena. El vector obtenido con refract desplaza una segunda consulta a esa máscara. El fondo real se ve por mezcla alfa. Esta aproximación no deforma la silueta de cada objeto sumergido.
-3. Si hay reflejo planar se invierte la posición vertical de la cámara y su dirección de mirada, se excluyen el agua y el grupo submarino y se recorta la escena cerca de Y = 0. La proyección divide XY entre W y remapea a UV. Se distorsiona la muestra con la normal. Sin ese pase se usa la aproximación del cielo.
-4. Fresnel aproxima la reflectancia mediante 0,035 + 0,94(1 − max(N·V,0))^3,7. Una potencia de 164 concentra el reflejo solar. Un segundo lóbulo estilizado aporta destellos. Dos máscaras generan espuma en poca profundidad y en las crestas altas.
-5. La cámara sumergida renderiza primero en una textura lineal y compone con FullScreenQuad. La conversión de salida a sRGB se realiza al escribir en pantalla. La absorción reduce el rojo antes que el azul.
+El viento mueve frondas, copas y velas. Las algas ondulan con la altura. La deformación de los peces usa la fase de instancia. En tiburones aumenta con la distancia al hocico, en mantarrayas con la distancia al eje y en delfines predomina el desplazamiento vertical. La cascada usa coordenadas de superficie y tiempo para combinar flujo y espuma.
 
-## Alcance
+## Pasadas
 
-Las cáusticas combinan senos y deformaciones de dominio. Los haces son bandas angulares en pantalla. No se resuelve transporte volumétrico, trazado de rayos ni conservación física de energía. La orientación de las bandas depende del sol y su intensidad de clima y profundidad. La línea de corte es ilustrativa. La detección de inmersión normal usa las ondas en coordenadas mundiales.
+1. Sobre el mar y con reflejo activado, Ocean refleja la cámara sobre Y = 0, excluye agua y capa submarina, activa el plano de recorte y evita regenerar sombras en esa pasada. Proyecta el resultado en el agua. En Medio puede reutilizarlo un cuadro con cámara inmóvil.
+2. La escena principal dibuja la geometría opaca y las superficies transparentes. El agua tiene orden 1, el cristal 2, la estela 3 y las partículas 4. El agua y el cristal prueban profundidad sin escribirla.
+3. En inmersión o corte, la escena pasa por un destino intermedio y un cuadrilátero de pantalla completa. En aire seco se omite ese paso. La captura PNG extrae solo el lienzo WebGL.
+
+## Archivos de src/shaders
+
+| Fuente | Operación |
+|---|---|
+| water.vert.glsl | Tres bandas compartidas, desplaza XYZ y deriva tangentes. La normal resulta de tz × tx. Calcula las coordenadas proyectadas del reflejo. |
+| water.frag.glsl | Perturba la normal con ruido a varias escalas. Combina absorción por batimetría, reflexión, vector refractado para consultar el fondo, brillo especular, lacing costero y crestas. Invierte la normal por debajo y recorta el volumen de rampa que atraviesa la superficie. |
+| glass.frag.glsl | Orienta la normal a la cámara y usa Fresnel de Schlick con F₀ = 0,04. El vector refractado con razón 0,668 modula el tinte. Una dirección de luz aproximada aporta brillo. La transparencia transmite la imagen de fondo. |
+| caustic.glsl | Patrón móvil sobre superficies exteriores sumergidas y variación espacial de terreno. La contribución se atenúa con profundidad y nubosidad. |
+| dive.frag.glsl | Atenuación exponencial por canal, rayos angulares desde la dirección del sol, viñeta y distorsión UV. El corte interpola la mitad inferior con una línea de agua oscilante. |
+| sky.frag.glsl y noise.glsl | Gradiente celeste, bandas cálidas, nubes por ruido acumulado, discos, estrellas, relámpagos y transición al color de niebla. |
+
+## Separación aire y agua
+
+El interior de la galería utiliza un material con fog desactivado y trazos luminosos independientes. Con el observador bajo la superficie, la bóveda lejana y la niebla exterior adquieren el color del mar. El uniform airway aplica transmisión exp(−d σ / claridad) sobre materiales de objetos sumergidos tras descontar los primeros dos metros. El brillo de las cáusticas sigue activo en rocas y animales. Particles recorta un volumen conservador para mantener burbujas fuera del tubo y suspende la lluvia interior.
+
+El cristal aproxima transmisión y reflexión. No traza rayos ni desplaza una segunda imagen refractada. El reflejo se calcula sobre el plano medio y la vista de corte es una composición ilustrativa de la escena real. El cielo procedural sustituye la necesidad de cargar mapas de entorno fijos para cada hora.
